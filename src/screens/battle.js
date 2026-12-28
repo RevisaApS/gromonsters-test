@@ -26,9 +26,9 @@ window.G = window.G || {};
       if (mode === 'train') { G.noteMet(wildId, pr); G.save(); } // the friends on the map take turns (G.mapWild)
       try {
         ctl = G.Battle.start(root, {
-          wildId: wildId, partnerId: G.partnerId(), fighters: fighters, wildKraft: wk, comeback: mode === 'catch' && pr.lostTo === wildId, nerve: G.Nerve.of(pr.nerve, G.Nerve.deep(fighters.map(function (f) { return G.Battle.lifeOf(f.kraft); }))), regionId: regionId, mode: mode, streak: params.streak, wildFirst: params.wildFirst, friendFirst: params.friendFirst, line: mode === 'intro' ? 0 : G.lineLength(pr), lineTurns: G.lineTurns, brain: G.brain, today: G.today(),
+          wildId: wildId, partnerId: G.partnerId(), fighters: fighters, wildKraft: wk, comeback: mode === 'catch' && pr.lostTo === wildId, nerve: G.Nerve.of(pr.nerve, G.Nerve.deep(fighters.map(function (f) { return G.Battle.lifeOf(f.kraft); }))), regionId: regionId, mode: mode, streak: params.streak, wildFirst: params.wildFirst, friendFirst: params.friendFirst, line: mode === 'intro' ? 0 : G.lineLength(pr), lineTurns: G.isOn('lineTurns'), brain: G.brain, today: G.today(),
           // the steps of the ladder he has watched the wild one think through (play notes 4): the next watch is faster
-          slips: G.slips || !!G.settings.slips, finish: G.finish || !!G.settings.finish, ask: G.ask || !!G.settings.ask, askKind: mathsClass(), watched: pr.watched, onWatched: function () { G.save(); },
+          slips: G.isOn('slips') && (G.slips || true), finish: G.isOn('finish') && (G.finish || true), ask: G.isOn('ask') && !(G.askOff && G.settings.ask == null) /* a try link of something else (src/try.js) */ && (G.ask === 'always' || G.askReady(pr)) && (G.ask || true), askKind: mathsClass(), watched: pr.watched, onWatched: function () { G.save(); },
           // today's friend before this battle (play notes 4): the card after a win shows whether today's friend is still to come
           friendToday: G.friendToday(),
           // whether a win can make this one today's friend: not a visitor (G.visitorOf) or a legendary one before its last day, and as the camp's pick will be

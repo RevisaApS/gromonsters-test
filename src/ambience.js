@@ -142,7 +142,7 @@ window.G = window.G || {};
 
   // ---------- which one plays now ----------
   var want = null, cur = null, bus = null, busCtx = null, timer = null, lastLevel = -1;
-  function allowed() { var s = G.settings || {}; return !!(s.ambience || G.everything) && s.musicOn !== false && !G.fast; }
+  function allowed() { var s = G.settings || {}; return G.isOn('ambience') && s.musicOn !== false && !G.fast; }
   function level() {
     var m = G.settings && G.settings.music, busy = !!(G.voice && G.voice.busy);
     if (typeof m !== 'number') m = 0.6;
@@ -180,7 +180,7 @@ window.G = window.G || {};
     want = name && SCENES.hasOwnProperty(name) ? name : null;
     wake();
   }
-  function setOn(on) { if (!G.settings) return; G.settings.ambience = !!on; if (G.save) G.save(); wake(); }
+  function setOn(on) { if (!G.settings) return; G.setOn('ambience', on); wake(); }
 
   // camp and map start by themselves, every other screen is quiet; the music button is felt at once
   var go = G.go, music = G.setMusicOn;
@@ -196,7 +196,7 @@ window.G = window.G || {};
   G.Ambience = {
     set: function (place, o) { lastBy = G.screenId; set(place, o); },
     setOn: setOn,
-    on: function () { return !!(G.everything || (G.settings && G.settings.ambience)); },
+    on: function () { return G.isOn('ambience'); },
     names: Object.keys(SCENES),
     // for the tests: what plays, and a scene as an AudioBuffer made faster than it plays
     _state: function () { return { want: want, playing: cur && cur.name, level: bus ? +bus.gain.value.toFixed(3) : 0, timer: !!timer }; },

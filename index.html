@@ -81,17 +81,20 @@
 <script src="src/screens/navn.js"></script>
 <script src="src/screens/maal.js"></script>
 <script src="src/screens/mangler.js"></script>
-<script src="src/screens/chance.js"></script>
 <script src="src/screens/levels.js"></script>
 <script src="src/screens/parent.js"></script>
 <script src="src/screens/battle.js"></script>
 <script src="src/data/tree-things.js"></script>
 <script src="src/screens/chest.js"></script>
 <script>if(window.G&&G.screensNew){document.write('<link rel="stylesheet" href="css/screens-new.css"><link rel="stylesheet" href="css/alive-new.css"><script src="src/screens/friend-new.js"><\/script><script src="src/screens/grow-new.js"><\/script><script src="src/screens/alive-new.js"><\/script>');}</script>
-<script>if(window.G&&G.screensNew&&G.treeOn){document.write('<link rel="stylesheet" href="css/tree.css"><script src="src/screens/tree.js"><\/script>');}</script>
-<script>if(window.G&&G.guardianOn){document.write('<link rel="stylesheet" href="css/guardian.css"><script src="src/guardian.js"><\/script>');}</script>
+<link rel="stylesheet" href="css/tree.css">
+<link rel="stylesheet" href="css/guardian.css">
+<script src="src/screens/tree.js"></script>
+<script src="src/guardian.js"></script>
 <script src="src/feedback.js"></script>
 <script src="src/ahead.js"></script>
+<script>if(G.testPlace&&/[?&](try=new-camp-3d|camp=3d)(&|$)/.test(location.search)){document.write('<link rel="stylesheet" href="css/camp3d.css"><script src="src/data/camp3d-art.js"><\/script><script src="src/screens/camp3d.js"><\/script>');}</script>
+<script>(function(m){if(G.testPlace&&m){document.write('<link rel="stylesheet" href="css/'+m[1]+'.css"><script src="src/screens/'+m[1]+'.js"><\/script>');}})(/[?&]try=new-(waffle|bridge)(&|$)/.exec(location.search));</script>
 <script src="src/try.js"></script>
 <script>G.boot();</script>
 </body>

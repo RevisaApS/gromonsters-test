@@ -1,6 +1,6 @@
-/* The guardian of each region (2026-12-28), behind its own switch (?guardian=1 on this Mac, core.js). Off: this file is not
-   loaded. When a child's team is strong enough for the next region, one big, calm GroMonster of the region he is in stands
-   on the road. One longer battle against it, only with skills he has met in that region, opens the way. It is not caught,
+/* The guardian of each region (2026-12-28), behind its own switch ("Vogtere" on the grown-ups' page, or ?guardian=1; G.isOn in
+   core.js). Off: every hook here steps aside, the ways open as they did, and nothing is noted in the save. When a child's team is strong enough for the next region, one big, calm GroMonster of the region he is in shows
+   on the map in a round frame with a small shield, near the way on. One longer battle against it, only with skills he has met in that region, opens the way. It is not caught,
    it is no new friend, and it waits for as long as he likes: losing costs nothing.
    Hooks outside this file: battle.js reads o.guardian, map.js calls G.guardian.onMap, core.js has the switch. The rest is
    wrapped here: G.openRegions (the way stays shut until the guardian is beaten), G.applyOutcome (notes the skills he meets
@@ -11,6 +11,8 @@ window.G = window.G || {};
 (function () {
   'use strict';
   var G = window.G;
+
+  function on() { return G.isOn('guardian'); }
 
   /* ---- who, where and when ---- */
   function book(p) {
@@ -28,6 +30,7 @@ window.G = window.G || {};
   // it stands there once his team is strong enough for the next region: the same moment the region would open without it,
   // so the pace of the world is as before
   function waiting(p) {
+    if (!on()) return null;
     p = p || G.profile;
     var h = p && p.introDone ? holder(p) : null;
     return h && !has(p, 'won', h.region) && strength(p) >= G.regions[h.next].need ? h : null;
@@ -48,7 +51,9 @@ window.G = window.G || {};
   }
 
   /* ---- the way on stays shut until it is beaten ---- */
+  var openPlain = G.openRegions;
   G.openRegions = function (p) {
+    if (!on()) return openPlain(p);
     p = p || G.profile; if (!p) return [];
     var tk = G.teamKraft(p), out = [], h;
     if (tk > (p.peak | 0)) p.peak = tk;
@@ -179,7 +184,7 @@ window.G = window.G || {};
     try {
       ctl = G.Battle.start(root, {
         wildId: id, partnerId: G.partnerId(), fighters: team, wildKraft: m.kraft, regionId: rid, mode: 'catch', guardian: { life: m.life }, nerve: nerve,
-        comeback: b.tries[rid] > 0, finish: G.finish || !!G.settings.finish, watched: p.watched, onWatched: function () { G.save(); },
+        comeback: b.tries[rid] > 0, finish: G.isOn('finish') && (G.finish || true), watched: p.watched, onWatched: function () { G.save(); },
         brain: reviewBrain(skillsOf(rid, p)), today: G.today(),
         onDone: function (o) {
           if (done || my !== G.screenId) return;
@@ -218,7 +223,7 @@ window.G = window.G || {};
   var apply = G.applyOutcome;
   G.applyOutcome = function (o, ctx) {
     var c = G.creatures[(o && o.wildId) || (ctx && ctx.wildId)];
-    try { if (c && G.profile) noteMet(c.region, o && o.records, G.profile); } catch (e) { console.error(e); }
+    try { if (on() && c && G.profile) noteMet(c.region, o && o.records, G.profile); } catch (e) { console.error(e); }
     return apply(o, ctx);
   };
 
@@ -241,31 +246,29 @@ window.G = window.G || {};
 
   /* ---- on the map ---- */
   var LIGHT = { bay: '92,238,255', forest: '170,255,120', volcano: '255,170,72', snow: '190,232,255', swamp: '110,255,214', cave: '214,150,255', sky: '255,232,150' };
-  // where its feet stand on the painted map: on the road to the next region
-  var GATE = { forest: [884, 764], volcano: [1136, 436], snow: [882, 508], swamp: [512, 588], cave: [112, 372], sky: [620, 306] };
-  var SIZE = 196;
+  // the middle of its frame on the painted map: beside the road to the next region, where the still shut region has nobody
+  var GATE = { forest: [935, 648], volcano: [1214, 334], snow: [888, 350], swamp: [430, 366], cave: [84, 200], sky: [690, 130] };
+  var SHIELD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l8 2.7v6.3c0 5-3.3 8.7-8 10.6-4.7-1.9-8-5.6-8-10.6V4.9z" fill="currentColor"/><path d="M12 5.6v12.6c2.9-1.5 4.8-4 4.8-7.1V7.2z" fill="rgba(0,0,0,.22)"/></svg>';
   function onMap(root, layer, o) {
-    var p = G.profile, won = o.won && G.unlocked(o.highlight, p) ? { region: o.won, next: o.highlight } : null, h = won || waiting(p), far = false;
-    if (!h) { h = holder(p); far = true; if (!h || has(p, 'won', h.region)) return false; }
+    if (!on()) return false;
+    var p = G.profile, won = o.won && G.unlocked(o.highlight, p) ? { region: o.won, next: o.highlight } : null, h = won || waiting(p);
+    if (!h) return false;   // it shows only while its battle is ready
     var a = o.placeOf(h.region, G.regions[h.region]), z = o.placeOf(h.next, G.regions[h.next]);
     var at = o.roadPath && GATE[h.next] ? { x: GATE[h.next][0], y: GATE[h.next][1] } : { x: (a.x + z.x) / 2, y: (a.y + z.y) / 2 + 60 };
-    var id = whoOf(h.region, p), first = !far && !won && !has(p, 'seen', h.region);
-    var g = G.el('button', 'gd' + (far ? ' is-far' : '') + (won ? ' is-won' : '') + (first ? ' is-new' : ''));
+    var id = whoOf(h.region, p), first = !won && !has(p, 'seen', h.region);
+    var g = G.el('button', 'gd' + (won ? ' is-won' : '') + (first ? ' is-new' : ''));
     g.type = 'button'; g.dataset.act = 'guardian-' + h.region; g.style.setProperty('--gd', LIGHT[h.region]);
-    g.style.left = (at.x - SIZE / 2) + 'px'; g.style.top = (at.y - SIZE * 0.86) + 'px';
+    g.style.left = at.x + 'px'; g.style.top = at.y + 'px';
     g.setAttribute('aria-label', G.tx(G.creatures[id].name));
-    g.appendChild(G.el('i', 'gd-ring'));
-    var body = G.el('span', 'gd-body'); body.appendChild(G.picture(id, far ? 'shadow' : '', true)); g.appendChild(body);
+    var body = G.el('span', 'gd-body'); var pic = G.picture(id); body.appendChild(pic); g.appendChild(body); G.fitRound(id, pic.querySelector('img'), pic, 96);
+    g.appendChild(G.el('span', 'gd-badge', SHIELD));   // it guards the way
     layer.appendChild(g);
     var gate = layer.querySelector('[data-act="region-' + h.next + '"]');
     if (won) { g.disabled = true; opened(root, g, body, id, at, z, h, o); return true; }
-    // still far off: it says what the place behind it needs, as the lock does
-    if (far) { g.dataset.sfx = 'none'; g.addEventListener('click', function () { if (gate) gate.click(); }); return false; }
     book(p).seen[h.region] = 1; if (first) G.save();
     var going = false;
     G.tap(g, function () {
-      if (going) return; going = true; g.classList.add('is-called');
-      var my = G.screenId; G.wait(G.isStill() ? 0 : 320).then(function () { if (my === G.screenId) G.go('battle', { guardian: h.region }); });
+      if (going) return; going = true; G.go('battle', { guardian: h.region });
     });
     // his team is strong enough, so the lock no longer tells a number: it points at the one that holds the way
     function nudge(ev) {

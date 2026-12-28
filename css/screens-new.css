@@ -825,132 +825,100 @@ html.still.screens-new .screen-camp .camp-sky-flash.go {
   50%      { opacity: 1; }
 }
 
-/* Place markers: >= 88 x 88 px hit area, region colours when open, opacity/transform highlight ring */
-.screens-new .screen-map .mk.quiet {
-  width: 88px;
-  height: 88px;
-  margin: -44px 0 0 -44px;
-}
-.screens-new .screen-map .mk.quiet .mk-ico .ico {
-  width: 42px;
-  height: 42px;
-}
-.screens-new .screen-map .mk.quiet .mk-name {
-  top: 86px;
-}
-.screens-new .screen-map .mk-region:not(.locked)[data-act="region-bay"] {
-  background: radial-gradient(circle at 50% 30%, #6ce8e2, #188a96 72%);
-}
-.screens-new .screen-map .mk-region:not(.locked)[data-act="region-forest"] {
-  background: radial-gradient(circle at 50% 30%, #83e679, #24823b 72%);
-}
-.screens-new .screen-map .mk-region:not(.locked)[data-act="region-volcano"] {
-  background: radial-gradient(circle at 50% 30%, #ffa057, #c23c1a 72%);
-}
-.screens-new .screen-map .mk-region:not(.locked)[data-act="region-snow"] {
-  background: radial-gradient(circle at 50% 30%, #9ce0ff, #3274b5 72%);
-}
-.screens-new .screen-map .mk-region:not(.locked)[data-act="region-swamp"] {
-  background: radial-gradient(circle at 50% 30%, #7be2a8, #24785e 72%);
-}
-.screens-new .screen-map .mk-region:not(.locked)[data-act="region-cave"] {
-  background: radial-gradient(circle at 50% 30%, #c494ff, #6636b0 72%);
-}
-.screens-new .screen-map .mk-region:not(.locked)[data-act="region-sky"] {
-  background: radial-gradient(circle at 50% 30%, #a6d0ff, #456fc4 72%);
-}
+/* The camp's button to the small games: toys, so it says "small games" and not "seesaw" (Steve, 2026-12-28). The seesaw's own
+   button behind it keeps its seesaw (cast.css) */
+.vp-open[data-act=play-place]::before, .vp-open[data-act=play-place]::after { content: none; }
+.vp-open[data-act=play-place] i { left: 5px; top: 5px; width: 84px; height: 84px; background: url(../assets/play/small-games.webp) center / contain no-repeat; }
 
+/* The places (Steve, 2026-12-28): the painting is the button. A small painted sign with the name stands on the stone in
+   front of it, and the stone glows while the place is open. A closed place is only a small faint lock on its stone. */
+.screens-new .screen-map .mk { width: 168px; height: 104px; margin: -74px 0 0 -84px; border: 0; border-radius: 24px; background: none; box-shadow: none; }
+.screens-new .screen-map .mk-place { z-index: 1; }
+.screens-new .screen-map .mk:active { transform: none; }
+.screens-new .screen-map .mk-place:active .mk-name { transform: scale(.95); }
+.screens-new .screen-map .mk-hit { position: absolute; margin: 74px 0 0 84px; }
+.screens-new .screen-map .mk-glow { position: absolute; left: 50%; top: 74px; width: 176px; height: 84px; margin: -42px 0 0 -88px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255, 248, 200, .95) 0%, rgba(255, 226, 120, .85) 52%, rgba(255, 214, 90, 0) 100%); animation: map-glow 4.4s ease-in-out infinite; }
+@keyframes map-glow2 { 0%, 100% { opacity: .8; } 50% { opacity: 1; } }
+@keyframes map-glow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+.screens-new .screen-map .mk-name { left: 7px; top: 8px; width: 154px; height: 72px; padding: 0 8px 25px; transform: none; border: 0; border-radius: 0; justify-content: center;
+  background: url(../assets/bg/screens/sign.webp) 0 0 / 100% 100% no-repeat; color: #40240c; font-size: 19px; line-height: 1; text-shadow: none; }
+/* the tree house: no stone, the light in its door and windows, and its sign hanging on two ropes under the leaves.
+   The posts of the painted sign are cut away */
+.screens-new .screen-map .mk-camp { width: 144px; height: 150px; margin: -160px 0 0 -34px; }
+.screens-new .screen-map .mk-camp .mk-hit, .screens-new .screen-map .mk-lit { margin: 160px 0 0 34px; }
+.screens-new .screen-map .mk-lit { position: absolute; translate: -50% -50%; border-radius: 50%; pointer-events: none; animation: map-glow 4.4s ease-in-out infinite;
+  background: radial-gradient(closest-side, rgba(255, 226, 120, .55) 0%, rgba(255, 210, 84, .6) 50%, rgba(255, 196, 60, 0) 100%); }
+.screens-new .screen-map .mk-camp .mk-name { left: 11px; top: -24px; width: 132px; height: 62px; padding-bottom: 21px; background: none; }
+.screens-new .screen-map .mk-camp .mk-name::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(../assets/bg/screens/sign.webp) 0 0 / 100% 100% no-repeat; clip-path: inset(0 0 32% 0); }
+.screens-new .screen-map .mk-camp .mk-name::after { content: ''; position: absolute; left: 22px; right: 22px; top: -20px; height: 25px; border: solid #6b4420; border-width: 0 4px; }
+/* where he is now */
+.screens-new .screen-map .mk-here { position: absolute; left: 65px; top: 50px; width: 38px; height: 38px; border-radius: 50% 50% 50% 8px; rotate: -45deg; background: var(--gold); border: 3px solid var(--ink); display: grid; place-items: center; pointer-events: none; color: var(--ink); }
+.screens-new .screen-map .mk-camp .mk-here { left: 16px; top: 112px; }
+.screens-new .screen-map .mk-here .ico { width: 22px; height: 22px; rotate: 45deg; }
+.screens-new .screen-map .mk.locked { width: 88px; height: 88px; margin: -44px 0 0 -44px; opacity: .4; }
+.screens-new .screen-map .mk.locked .mk-ico { filter: none; color: #2b2440; }
+.screens-new .screen-map .mk.locked .mk-ico .ico { width: 30px; height: 30px; }
+/* just opened: its light is stronger */
+.screens-new .screen-map .mk.highlight { animation: none; }
+.screens-new .screen-map .mk.highlight .mk-glow { animation: map-hi 1.8s ease-in-out infinite; }
+@keyframes map-hi { 0%, 100% { opacity: .5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.35); } }
 
-/* Newly opened place: gentle opacity/transform ring on pseudo-element instead of box-shadow mk-hi */
-.screens-new .screen-map .mk.highlight {
-  animation: none;
-  box-shadow: 0 0 0 4px var(--aur-1), inset 0 3px 0 rgba(255, 255, 255, .4), 0 6px 0 #101a40, 0 10px 18px rgba(0, 0, 0, .45);
+/* The wild ones: all the same round frame, 104 px, the GroMonster inside it. The one to meet next has a soft light behind it,
+   nothing else. They breathe and look a little to each side, and never leave the frame. */
+.rc-bay { --rc: #2fb4c4; --rc2: #cdf4f4; } .rc-forest { --rc: #56b04a; --rc2: #ddf5c9; } .rc-volcano { --rc: #ee8447; --rc2: #ffe3c8; } .rc-snow { --rc: #6aaee0; --rc2: #e2f3ff; }
+.rc-swamp { --rc: #3aab88; --rc2: #cdf3e2; } .rc-cave { --rc: #a07be0; --rc2: #ebdfff; } .rc-sky { --rc: #7fa4ea; --rc2: #e3ecff; }
+.screens-new .screen-map .sight-bubble { width: 104px; height: 104px; margin: -52px 0 0 -52px; }
+.screens-new .screen-map .sight-bubble .sb-in { width: 104px; height: 104px; border-width: 4px; opacity: 1; animation: none; background: radial-gradient(circle at 50% 35%, #fff, var(--rc2) 80%); box-shadow: 0 0 0 4px var(--rim, #fff), 0 6px 12px rgba(11, 20, 48, .35); }
+.screens-new .screen-map .sight-bubble.special { --rim: var(--tier); }
+.screens-new .screen-map .sight-bubble .pic { inset: 4px; border-radius: 0; pointer-events: none; transform-origin: 50% 80%; animation: map-look 5.2s ease-in-out infinite; animation-delay: inherit; }
+@keyframes map-look {
+  0%, 100% { transform: none; } 14% { transform: scale(1.01, 1.025); } 28% { transform: none; }
+  40%, 52% { transform: translateX(-2px) rotate(-2.5deg); } 66% { transform: scale(1.01, 1.025); } 78%, 90% { transform: translateX(2px) rotate(2.5deg); }
 }
-.screens-new .screen-map .mk.highlight::before {
-  content: '';
-  position: absolute;
-  inset: -12px;
-  border-radius: 50%;
-  border: 5px solid var(--aur-1);
-  pointer-events: none;
-  opacity: .25;
-  animation: map-hi-ring 1.6s ease-in-out infinite;
-}
-@keyframes map-hi-ring {
-  0%, 100% { opacity: .25; transform: scale(.96); }
-  50%      { opacity: .95; transform: scale(1.1); }
-}
+.screens-new .screen-map .sb-glow { position: absolute; inset: -50px; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, rgba(255, 236, 130, 1) 64%, rgba(255, 208, 52, .95) 72%, rgba(255, 190, 40, .5) 84%, rgba(255, 190, 40, 0)); animation: map-glow2 3.2s ease-in-out infinite; }
+.screens-new .screen-map .sight-bubble .sb-kraft { bottom: -24px; font-size: 22px; }
+.screens-new .screen-map .sb-rays { width: 200px; height: 200px; margin: -100px 0 0 -100px; }
+.screens-new .screen-map .sight-bubble.beaten .sb-in { opacity: .85; }
+/* one he has not met: its shape in the colour of its place */
+.unk { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; pointer-events: none; }
+.unk i { position: absolute; inset: 0; opacity: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, 0) 85%), var(--rc); -webkit-mask: var(--shape) center / contain no-repeat; mask: var(--shape) center / contain no-repeat; }
+.unk.has-shape i { opacity: 1; }
+.unk b { position: relative; font-family: var(--display); font-weight: 700; font-size: 46px; line-height: 1; color: #fff; text-shadow: 0 2px 0 rgba(11, 20, 48, .45), 0 0 6px rgba(11, 20, 48, .35); }
+.tough-side .unk { position: relative; inset: auto; width: 270px; height: 270px; background: radial-gradient(circle, #fff 20%, var(--rc2) 60%, transparent 71%); }
+.tough-side .unk b { font-size: 110px; }
 
-/* Wild GroMonsters: old-map round light frame (176 hero, 112 others), static ground shadow, transform-only bob */
-.screens-new .screen-map .sight-bubble::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -12px;
-  width: 78%;
-  height: 22%;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  pointer-events: none;
-  background: radial-gradient(ellipse 50% 50% at 50% 50%,
-    rgba(10, 14, 28, .48) 0%,
-    rgba(12, 16, 32, .26) 50%,
-    rgba(14, 18, 36, 0) 100%);
-}
-.screens-new .screen-map .sight-bubble.hero::before {
-  bottom: -14px;
-  width: 80%;
-  height: 20%;
-}
-.screens-new .screen-map .sight-bubble .sb-in {
-  animation: map-bob 2.4s ease-in-out infinite;
-  animation-delay: inherit;
-}
-.screens-new .screen-map .sight-bubble.hero .sb-in {
-  box-shadow: 0 0 0 6px var(--pow, #fff), 0 0 28px var(--pow, #fff), 0 12px 18px rgba(0, 0, 0, .4);
-  animation: map-bob-hero 2s ease-in-out infinite;
-  animation-delay: inherit;
-}
-.screens-new .screen-map .sight-bubble.is-asleep .sb-in {
-  animation-duration: 4.4s;
-}
-@keyframes map-bob {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-6px); }
-}
-@keyframes map-bob-hero {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50%      { transform: translateY(-6px) scale(1.03); }
-}
-
-/* Fixed corner and top HUD: >= 88 x 88 px buttons, clear of all regions and creatures */
+/* The corner buttons: 70 px here, so the places and the wild ones weigh more (Steve, 2026-12-28). Only on the map */
 .screens-new .screen-map .home-btn {
   left: 20px;
   top: 18px;
-  width: 88px;
-  height: 88px;
-  min-width: 88px;
-  min-height: 88px;
-  font-size: 40px;
+  width: 70px;
+  height: 70px;
+  min-width: 70px;
+  min-height: 70px;
+  font-size: 32px;
 }
 .screens-new .screen-map .home-btn .ico {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
 }
 .screens-new .screen-map .music-btn.mb-map {
-  left: 120px;
+  left: 102px;
   top: 18px;
   right: auto;
-  width: 88px;
-  height: 88px;
-  min-width: 88px;
-  min-height: 88px;
-  font-size: 38px;
+  width: 70px;
+  height: 70px;
+  min-width: 70px;
+  min-height: 70px;
+  font-size: 31px;
 }
 .screens-new .screen-map .music-btn.mb-map .ico {
-  width: 38px;
-  height: 38px;
+  width: 31px;
+  height: 31px;
 }
+.screens-new .fbk-btn[data-on=map] { width: 52px; height: 52px; min-width: 52px; min-height: 52px; }
+.screens-new .fbk-btn[data-on=map]::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+.screens-new .fbk-btn[data-on=map] .ico { width: 34px; height: 34px; }
 .screens-new .screen-map .team-bar.team-num {
   right: 16px;
   top: 14px;
@@ -979,15 +947,12 @@ html.still.screens-new .screen-map .mist-cloud.is-opening {
   transition: none !important;
   opacity: 0;
 }
-html.still.screens-new .screen-map .mk.highlight::before {
+html.still.screens-new .screen-map .mk-glow,
+html.still.screens-new .screen-map .mk-lit,
+html.still.screens-new .screen-map .sb-glow,
+html.still.screens-new .screen-map .sight-bubble .pic {
   animation: none !important;
-  transform: none !important;
-  opacity: .85;
-}
-html.still.screens-new .screen-map .sight-bubble .sb-in,
-html.still.screens-new .screen-map .sight-bubble.hero .sb-in {
-  animation: none !important;
-  transform: none !important;
+  opacity: 1;
 }
 html.still.screens-new .screen-map .map-links .trail,
 html.still.screens-new .screen-map .map-links .trail-b {
@@ -999,15 +964,11 @@ html.still.screens-new .screen-map .map-links .trail-b {
     transition: none !important;
     opacity: 0;
   }
-  .screens-new .screen-map .mk.highlight::before {
+  .screens-new .screen-map .mk-glow,
+  .screens-new .screen-map .mk-lit,
+  .screens-new .screen-map .sb-glow,
+  .screens-new .screen-map .sight-bubble .pic {
     animation: none !important;
-    transform: none !important;
-    opacity: .85;
-  }
-  .screens-new .screen-map .sight-bubble .sb-in,
-  .screens-new .screen-map .sight-bubble.hero .sb-in {
-    animation: none !important;
-    transform: none !important;
   }
   .screens-new .screen-map .map-links .trail,
   .screens-new .screen-map .map-links .trail-b {
@@ -1325,7 +1286,7 @@ html.still.screens-new .screen-map .map-links .trail-b {
 html.still.screens-new .screen-title .play-btn::before { animation: none; opacity: .7; }
 
 /* the feedback button on the map: beside home and music, as wild ones stand in the corner it has elsewhere */
-.screens-new .fbk-btn[data-on=map] { right: auto; left: 222px; top: 31px; }
+.screens-new .fbk-btn[data-on=map] { right: auto; left: 192px; top: 27px; }
 
 /* the newest friend in the nest at the top of the tree (camp.js drawNest) */
 .camp-nest { position: absolute; left: 554px; top: 10px; width: 164px; height: 164px; cursor: pointer; }

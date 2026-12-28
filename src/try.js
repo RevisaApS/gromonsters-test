@@ -18,6 +18,11 @@ window.G = window.G || {};
      turns: the line as every other turn of an ordinary battle. all: every creature in G.creatures caught, with grown starter forms for the Gromodex.
      card: the feedback card opens by itself once his first task is up. notes: made-up notes are ready on the grown-ups' page (src/feedback.js). */
   var PARTS = {
+    'new-waffle': { title: 'Share the waffle (a test)', look: 'Draw a finger along a line to break the waffle. Not the same on both plates? Break a piece again with a short pull, or press, hold and move one over. Five waffles.',
+      cast: '3d', screens: 'new', grade: 1, tal: 't10', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'kobbi', 'rimo'], go: 'waffle' },
+    'new-bridge': { title: 'Build the bridge (a test)', look: 'Pull the tape across the gap and read the number. Drag the saw to the same number on the log, then rub it up and down. Try too short and too long as well. Five bridges.',
+      cast: '3d', screens: 'new', grade: 2, tal: 't14', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'elko', null], go: 'bridge' },
+    'new-camp-3d': { title: 'The touchable camp (a test)', look: 'Touch everything. Tap a small one on the bench and it fights. Tap the bench to choose all three, the book, the tent. &day=7 and &day=30 in the address show it later on.', cast: '3d', grade: 1, tal: 't10', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'crabbi', 'elko'], sounds: true, go: 'camp3d' },
     bay: { title: 'A battle in the bay', look: 'The bay, the two fighters, and how the task comes forward on your turn.',
       grade: 1, tal: 't10', battle: { wildId: 'crabbi' } },
     forest: { title: 'A battle in the forest', look: 'The forest, and how the task comes forward on your turn.',
@@ -157,8 +162,6 @@ window.G = window.G || {};
       anyGrade: true, grade: 1, tal: 't10', all: true, go: 'navn' },
     'play-read': { title: 'What is missing?', look: 'New reading game for classes 1 to 3, opened from the seesaw in the camp. Read what a friend tells and find the word that is gone. Add &grade=2 or 3 for the other classes.', cast: '3d', screens: 'new',
       anyGrade: true, grade: 1, tal: 't10', all: true, go: 'mangler' },
-    'play-chance': { title: 'The lucky sack', look: 'New game about chance and bar charts, opened from the seesaw in the camp. Tap the sack where the friend at the top is most likely to be pulled out, then watch the sacks race. Add &grade=0, 1, 2 or 3 for the other classes.', cast: '3d', screens: 'new',
-      anyGrade: true, grade: 1, tal: 't10', all: true, go: 'chance' },
     'play-size': { title: 'Short to long', look: 'New maths game, opened from the seesaw in the camp. Tap them in order, the shortest first. Then see them in true size next to a child, and tap one to hear it. Add &grade=0, 2 or 3 for the other classes.', cast: '3d', screens: 'new',
       anyGrade: true, grade: 1, tal: 't10', all: true, go: 'maal' },
     'play-seesaw': { title: 'The seesaw', look: 'New maths game, opened from the seesaw in the camp. Put stones on the right until it is level. Tap a stone to take it off. Add &grade=0, 2 or 3 for the other classes.', cast: '3d', screens: 'new',
@@ -198,9 +201,9 @@ window.G = window.G || {};
       grade: 1, tal: 't10', go: 'map', guardian: 'map', team: ['mosli', 'elko', 'glodi'], friends: ['crabbi', 'boblo', 'elko', 'glodi'], power: { mosli: 22, elko: 14, glodi: 12 }, opened: ['bay', 'forest', 'volcano'], quietTips: true },
     sounds: { title: 'Nature sounds in the camp and on the map', look: 'Listen in the camp, then open the map. They go quiet when the voice speaks, and the music button turns them off too.',
       grade: 1, tal: 't10', go: 'camp', team: ['mosli', 'crabbi', null], friends: ['crabbi', 'elko'], opened: ['bay', 'forest'], sounds: true, quietTips: true },
-    feedback: { title: 'The feedback button', look: 'Give a thumb, hold the microphone and talk, or type. Then the green tick. The battle waits meanwhile.',
+    feedback: { title: 'The feedback button', look: 'Give a thumb, or write. Then the green tick. The battle waits meanwhile.',
       grade: 1, tal: 't10', battle: { wildId: 'crabbi' }, card: true },
-    notes: { title: 'The boys\' notes', look: 'Where you play back what a child said, and delete it. These three notes are made up.',
+    notes: { title: 'The boys\' notes', look: 'Where you read what a child thinks, and delete it. Tap the line under the thumb down to see what happened on the screen. These three notes are made up.',
       grade: 1, tal: 't10', go: 'parent', tab: 'notes', notes: true }
   };
 
@@ -420,6 +423,7 @@ window.G = window.G || {};
     if (part.slips) G.slips = 'always';
     if (part.finish) G.finish = 'always';
     if (part.ask) G.ask = 'always';
+    else if (part.battle && !G.everything) G.askOff = true;   // a battle link shows its own thing, not his turn to ask too (?all=1 has everything)
     if (part.battle) {
       var b = Object.assign({}, part.battle);
       b.wildId = wildFor(part);

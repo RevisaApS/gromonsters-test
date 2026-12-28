@@ -25,25 +25,26 @@ window.G = window.G || {};
   var screensArg = LOCAL ? qs.get('screens') : null;
   G.screensNew = screensArg === 'new' ? true : screensArg === 'old' ? false : SCREENS_NEW;
   if (G.screensNew) document.documentElement.classList.add('screens-new');
-  // "What I can now": the small things in the tree house (src/screens/tree.js). Off for everybody; ?tree=1 on this Mac.
+  // "What I can now": the small things in the tree house (src/screens/tree.js). ?tree=1 on this Mac (see G.isOn).
   G.treeOn = LOCAL && (qs.get('tree') === '1' || qs.get('all') === '1' || /^tree-/.test(qs.get('try') || ''));
   // a wild one with 3D pictures only (data/creatures-wild.js) keeps them with the 3D cast off, for a save that has it as a friend
   function only3d(id) { return !!(G.creatures && G.creatures[id] && G.creatures[id].only3d); }
   G.creatureImg = function (id) { return 'assets/creatures/' + (G.cast3d || only3d(id) ? '3d/' : '') + id + '.webp'; };
   // the small picture for lists, the map and the Gromodex (360 px); the old look has none
   G.creatureThumb = function (id) { return (G.cast3d && G.creatures && G.creatures[id]) || only3d(id) ? 'assets/creatures/3d/small/' + id + '.webp' : null; };
-  // The number line fight (src/numline.js), a prototype: off for everybody. On this Mac ?fight=line turns it on and
+  // The number line (src/numline.js) as every other turn of an ordinary battle is the switch lineTurns (G.isOn);
+  // ?fight=turns turns it on from the address. The whole fight on the line is a prototype: on this Mac ?fight=line, and
   // &line=10, 20 or 100 picks the line; without it the child's class does. A try link sets G.lineFight itself.
-  // ?fight=turns (G.lineTurns): the line is every other turn of an ordinary battle, with its life bars, not the whole fight.
-  // ?all=1: everything that is off from the start is on, for one look at the whole game (nothing is saved): the number
-  // line as every other turn, catch the mistake, finish it, his turn to ask, the nature sounds, the tree house's small things, the guardians
+  // ?all=1: everything that is off from the start is on, for one look at the whole game: the number line as every other
+  // turn, catch the mistake, finish it, his turn to ask, the nature sounds, the tree house's small things, the guardians.
+  // A switch set by hand on the grown-ups' page wins over it (G.isOn).
   G.everything = LOCAL && qs.get('all') === '1';
   if (G.everything) { G.slips = true; G.finish = true; G.ask = true; }
   G.lineTurns = LOCAL && (G.everything || qs.get('fight') === 'turns');
   G.lineFight = G.lineTurns || (LOCAL && qs.get('fight') === 'line') ? (+qs.get('line') || true) : false;
   G.lineLength = function (p) {
-    if (!G.lineFight || !G.NumLine) return 0;
-    return G.lineFight === true ? G.NumLine.lengthFor((p && p.grade) | 0) : G.lineFight;
+    if (!G.NumLine || !(G.isOn('lineTurns') || (G.lineFight && !G.lineTurns))) return 0;
+    return G.lineFight && G.lineFight !== true ? G.lineFight : G.NumLine.lengthFor((p && p.grade) | 0);
   };
   var NO_ATTACK_3D = {};
   var NO_HURT_3D = {};
@@ -104,8 +105,15 @@ window.G = window.G || {};
     return g + '<small>. kl.</small>';
   };
 
+  // his turn to ask waits until he has won two battles: his first ones are no harder by it (2026-12-28). xp counts wins
+  G.ASK_AFTER = 2;
+  G.askReady = function (p) { p = p || G.profile; return !!p && Object.keys(p.xp || {}).reduce(function (n, id) { return n + (p.xp[id] | 0); }, 0) >= G.ASK_AFTER; };
+
   // ---------- saved data ----------
-  function defaults() { return { subject: '', lang: 'da', music: 0.6, musicOn: true, sfx: 0.8, ambience: false, voice: true, still: false, playData: true, slips: false, finish: false, ask: false, feedback: null }; } // feedback: src/feedback.js
+  function defaults() { return { subject: '', lang: 'da', music: 0.6, musicOn: true, sfx: 0.8, voice: true, playData: true, chosen: 1, ambience: null, still: null, slips: null, finish: null, ask: null, lineTurns: null, guardian: null, tree: null, feedback: null }; }
+  // null: no choice is saved for this switch, so the game's own start decides (G.isOn, src/feedback.js). A save from
+  // before 2026-12-28 (no `chosen`) holds a false for these five, touched or not: it counts as untouched.
+  var FALSE_UNTOUCHED = ['ambience', 'still', 'slips', 'finish', 'ask'];
   var PLACES = 5; // player places
   function blank() { return { settings: defaults(), last: 0, profiles: [null, null, null, null, null] }; }
   function load() {
@@ -114,6 +122,7 @@ window.G = window.G || {};
       var d = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (!d || typeof d !== 'object') return blank();
       var s = defaults(); Object.keys(s).forEach(function (k) { if (d.settings && d.settings[k] != null) s[k] = d.settings[k]; });
+      if (!d.settings || !d.settings.chosen) FALSE_UNTOUCHED.forEach(function (k) { if (s[k] === false) s[k] = null; });
       d.settings = s;
       if (!Array.isArray(d.profiles)) d.profiles = [];
       while (d.profiles.length < PLACES) d.profiles.push(null);
@@ -311,10 +320,22 @@ window.G = window.G || {};
   };
   G.data = load();
   G.settings = G.data.settings;
-  // The guardian of each region (src/guardian.js, 2026-12-28), off for everybody. ?guardian=1 turns it on for this
-  // visit only, as ?tree=1 does (where core.js lets an address switch things on: this Mac and the test address). Off: the file
-  // is not loaded and nothing about it is saved.
+  // The guardian of each region (src/guardian.js, 2026-12-28): ?guardian=1 turns it on for this visit, as ?tree=1 does
+  // (where core.js lets an address switch things on: this Mac and the test address). Off: nothing about it is saved.
   G.guardianOn = LOCAL && (G.everything || qs.get('guardian') === '1' || /^guardian-/.test(G.trying || ''));
+  // The one answer to "is it on?", for the game and for the grown-ups' page alike: what a grown-up chose there, else what
+  // the game starts with (FROM_START), else what the address or a try link turned on for this visit, else off.
+  var ON_BY_ADDRESS = { slips: 'slips', finish: 'finish', ask: 'ask', lineTurns: 'lineTurns', guardian: 'guardianOn', tree: 'treeOn', ambience: 'everything' };
+  // Three things are still being tried out (chosen 2026-12-28, not yet confirmed by Steve): the number line in ordinary battles, the
+  // guardians, and "What I can now" in the tree house. They are there on this Mac, with a try link and on the test address
+  // (publish.py --test makes LOCAL true there), and nowhere in the published game: no switch, and off whatever a save
+  // says. This one place decides it: empty TRIAL to give them to everybody.
+  var TRIAL = { lineTurns: 1, guardian: 1, tree: 1 };
+  var FROM_START = { ask: 1 };   // on until a grown-up says no (chosen 2026-12-28, not yet confirmed by Steve)
+  G.testPlace = LOCAL;
+  G.offered = function (k) { return LOCAL || !TRIAL[k]; };
+  G.isOn = function (k) { if (!G.offered(k)) return false; return G.settings[k] != null ? !!G.settings[k] : !!FROM_START[k] || !!G[ON_BY_ADDRESS[k]]; };
+  G.setOn = function (k, on) { G.settings[k] = !!on; G.save(); };
   if (G.LANGS.indexOf(G.settings.lang) < 0) G.settings.lang = 'da';
   // a game set to a parked language plays in Danish (with no button to switch back it would be stuck in English), but
   // its saved choice is kept, so it opens in English again once the language comes back (Codex review of the answers)
@@ -338,7 +359,7 @@ window.G = window.G || {};
   };
   G.applyStill = function () {
     var sys = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.documentElement.classList.toggle('still', !!(G.settings.still || sys));
+    document.documentElement.classList.toggle('still', G.settings.still != null ? !!G.settings.still : !!sys);   // the switch wins over the tablet's own setting
   };
   G.isStill = function () { return document.documentElement.classList.contains('still'); };
 

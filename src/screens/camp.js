@@ -391,7 +391,7 @@ window.G = window.G || {};
   }
 
   // ---------- the play place: the small games he can play now, one round button each, no words ----------
-  var PLAY = ['vippe', 'chance', 'maal', 'guess', 'navn', 'mangler', 'chest'];
+  var PLAY = ['vippe', 'maal', 'guess', 'navn', 'mangler', 'chest'];
   function playGames() { return PLAY.map(function (g) { return G.smallButton && G.smallButton(g, 'camp'); }).filter(Boolean); }
   function openPlay() {
     closeOverlay();
@@ -779,7 +779,7 @@ window.G = window.G || {};
       G.tap(dex, function () { G.go('dex'); });
       root.appendChild(dex);
 
-      // the small games share one place: a seesaw to tap, then the choice
+      // the small games share one place: a button with toys on it, then the choice
       if (G.screensNew && playGames().length) {
         var vb = G.el('button', 'vp-open', '<i></i>'); vb.type = 'button'; vb.dataset.act = 'play-place'; vb.setAttribute('aria-label', G.t('camp.play'));
         G.tap(vb, function () { if (!S.root.classList.contains('celebrating') && !S.overlay) openPlay(); }, 'open'); root.appendChild(vb);

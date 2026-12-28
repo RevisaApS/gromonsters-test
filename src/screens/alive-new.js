@@ -1,7 +1,8 @@
 /* Life on the map and in the camp (?screens=new; Steve, 2026-12-27: "feel more alive", then the bolder round).
-   G.alive.map(root, layer, o) -> { walk(regionId, wildId, done), stop() }   G.alive.camp(root, visit) -> { stop() }
-   Everything that moves is a small sprite with transform or opacity, or a GroMonster that is there anyway (at most two
-   living ones on the map, three in the camp). Only the open places move; the closed ones stay calm. The styles are in
+   G.alive.map(root, before): the painting moves a little, nothing else (Steve, 2026-12-28: no GroMonster walks on the
+   map, and the wild ones stay in their frames, css/screens-new.css).   G.alive.camp(root, visit) -> { stop() }
+   Everything that moves is a small sprite with transform or opacity, or a GroMonster that is there anyway (at most three
+   living ones in the camp). Only the open places move; the closed ones stay calm. The styles are in
    css/alive-new.css. With calm motion (html.still) nothing here moves. No words, no spoken lines, a sound only on a tap,
    and no movement ever blocks a tap. */
 window.G = window.G || {};
@@ -51,8 +52,6 @@ window.G = window.G || {};
   G.campHour = hourName;   // for src/ahead.js
 
   // ---------- the map ----------
-  var HOME = { x: 578, y: 772 };   // where his own one stands: in the open, on the path left of the camp
-  var ME = 312, FOOT = 0.8, WALK_MS = 900;
   // pieces of the painting that sway or float: name, middle and half size in picture pixels (1920 wide)
   var PIECE = {
     'crown-home': [1130, 845, 215, 135], 'crown-left': [1430, 745, 185, 120], 'crown-right': [1755, 690, 200, 140], palm: [46, 668, 46, 60],
@@ -108,21 +107,9 @@ window.G = window.G || {};
     },
     sky: function (al) { piece(al, 'isle-small', 'is-float', 0); piece(al, 'isle-mid', 'is-float', 1); piece(al, 'isle-gate', 'is-float', 2); }
   };
-  // what the ground does under his feet
-  function ground(x, y) {
-    if (x > 960 && y < 400) return 'ember';
-    if (x > 470 && x < 940 && y > 340 && y < 600) return 'snow';
-    if (x < 400 && y > 640) return 'water';
-    return 'dust';
-  }
-  function eyesOf(id) {
-    var e = G.cast3d ? window.EYES_3D && EYES_3D[id] : (window.STARTER_RIGS && STARTER_RIGS[(G.creatures[id] || {}).rig]) || (window.EXTRA_RIGS && EXTRA_RIGS[id]);
-    return e && Array.isArray(e.eyes) ? e.eyes.slice(0, 2) : [];
-  }
-
-  function mapLife(root, layer, o) {
+  function mapLife(root, before) {
     var calm = still(), al = G.el('div', 'al al-map'); al.setAttribute('aria-hidden', 'true');
-    root.insertBefore(al, o.before || layer);
+    root.insertBefore(al, before);
     glows(al, [[780, 663, 70, '255,214,110', 'is-fire'], [702, 657, 60, '255,214,110', 'is-fire']]);
     if (!calm) {
       piece(al, 'crown-home', 'is-sway', 0);
@@ -130,136 +117,6 @@ window.G = window.G || {};
       var cl = G.el('div', 'al-cloud'); cl.appendChild(G.el('i', 'sh')); cl.appendChild(G.el('i', 'cl')); al.appendChild(cl);
       [0, 1].forEach(function (k) { al.appendChild(G.el('div', 'al-bird b' + k, '<svg viewBox="0 0 48 20" aria-hidden="true"><path d="M2 6 Q14 0 24 12 Q34 0 46 6 Q34 6 24 17 Q14 6 2 6z" fill="#3b2b4d"/></svg>')); });
     }
-
-    // the wild ones out today. The big one is living when he has met it; the others are pictures. One he has not met
-    // is a dark shape with two bright eyes
-    var timers = new Set(), hs = [], wild = [];
-    function later(f, ms) { var t = setTimeout(function () { timers.delete(t); f(); }, ms); timers.add(t); }
-    (o.bubbles || []).forEach(function (b) { wild.push({ b: b, met: true }); });
-    (o.shadows || []).forEach(function (b) { if (!b.inner.parentNode.classList.contains('beaten')) wild.push({ b: b, met: false }); });
-    wild.forEach(function (w) {
-      var inner = w.b.inner; w.pic = inner.querySelector('.pic'); w.parts = [w.pic];
-      if (w.met && w.b.big) {
-        var host = G.el('span', 'al-live'); inner.insertBefore(host, w.pic.nextSibling);
-        var h = G.Creature.mount(host, w.b.id, { interactive: false, noShadow: true }), tries = 0; hs.push(h); w.h = h;
-        (function ready() { later(function () { if (h.state().living) { inner.classList.add('is-live'); w.parts = [host]; w.live = true; } else if (++tries < 40) ready(); }, 200); })();
-      } else if (!w.met && !G.stageOf(w.b.id)) {
-        var ey = G.el('span', 'al-eyes');
-        eyesOf(w.b.id).forEach(function (e) { var i = G.el('i'); i.style.cssText = 'left:' + e.c[0] * 100 + '%;top:' + e.c[1] * 100 + '%;'; ey.appendChild(i); });
-        inner.insertBefore(ey, w.pic.nextSibling); w.parts.push(ey); w.dark = true;
-      }
-    });
-    // it comes up over the edge of its frame, hops, leans to the one it looks at, and goes in again
-    function out(w) {
-      if (w.busy) return; w.busy = true;
-      var s0 = w.live ? 0.66 : 1, up = w.live ? 1 : 1.42, to = HOME.x < w.b.x ? -1 : 1;
-      function at(y, s, r, sy) { return 'translateY(' + y + '%) rotate(' + r + 'deg) scale(' + (s0 * s).toFixed(3) + ',' + (s0 * s * (sy || 1)).toFixed(3) + ')'; }
-      var k = up / (w.live ? 0.66 : 1), y = w.live ? 0.7 : 1, a = null;
-      w.parts.forEach(function (e) {
-        a = move(e, [{ offset: 0, transform: at(0, 1, 0), easing: 'ease-in-out' }, { offset: 0.07, transform: at(5, 1.03, 0, 0.86), easing: 'cubic-bezier(.2,.8,.4,1)' },
-          { offset: 0.19, transform: at(-34 * y, k * 0.98, 0, 1.08), easing: 'ease-in' }, { offset: 0.27, transform: at(-17 * y, k, 0, 0.93), easing: 'ease-out' },
-          { offset: 0.38, transform: at(-19 * y, k, to * 9), easing: 'ease-in-out' }, { offset: 0.55, transform: at(-19 * y, k, to * 7), easing: 'cubic-bezier(.2,.8,.4,1)' },
-          { offset: 0.65, transform: at(-40 * y, k, to * 3, 1.06), easing: 'ease-in' }, { offset: 0.74, transform: at(-17 * y, k, 0, 0.92), easing: 'ease-out' }, { offset: 0.8, transform: at(-19 * y, k, 0), easing: 'ease-in-out' },
-          { offset: 0.92, transform: at(4, 1, 0, 0.94) }, { offset: 1, transform: at(0, 1, 0) }], { duration: 3400 });
-      });
-      w.b.inner.classList.add('is-out');
-      if (w.live) { var l = w.h.living(); if (l) l.lookAt([to < 0 ? -0.6 : 1.6, 0.8]); }
-      function back() { w.busy = false; w.b.inner.classList.remove('is-out'); }
-      later(back, 3450);
-    }
-
-    // his own one stands on the path
-    var me = G.el('div', 'al-me'), turnBox = G.el('div', 'al-me-turn'), body = G.el('div', 'al-me-body'), sh = G.el('i', 'al-me-shadow');
-    turnBox.appendChild(body); me.appendChild(sh); me.appendChild(turnBox); me.setAttribute('aria-hidden', 'true');
-    function put(x, y) { me.style.transform = 'translate(' + (x - ME / 2).toFixed(1) + 'px,' + (y - ME * FOOT).toFixed(1) + 'px)'; }
-    put(HOME.x, HOME.y); layer.appendChild(me);
-    var mine = G.Creature.mount(body, G.partnerId(), { interactive: false, noShadow: true, noHappySpin: true }); hs.push(mine);
-    function face(left) { mine.al_flip = left; turnBox.style.transform = left ? 'scaleX(-1)' : ''; }
-    // dust, snow, sparks or drops where he lands: six sprites that take turns
-    var puffs = [], turnP = 0, i;
-    if (!calm) for (i = 0; i < 6; i++) puffs.push(dot(layer, 'al-puff', 0, 0, 64, 40));
-    function land(x, y) {
-      var e = puffs[turnP++ % (puffs.length || 1)]; if (!e) return;
-      e.className = 'al-puff is-' + ground(x, y);
-      var p = 'translate(' + x.toFixed(0) + 'px,' + (y - 6).toFixed(0) + 'px) ';
-      move(e, [{ opacity: 0.95, transform: p + 'scale(.4)' }, { opacity: 0.8, transform: p + 'translateY(-7px) scale(1.05)', offset: 0.4 }, { opacity: 0, transform: p + 'translateY(-15px) scale(1.45)' }], { duration: 520, easing: 'ease-out' });
-    }
-    watch(root, function () { return hs; });
-
-    // now and then: he steps to and fro, jumps, or a wild one comes out and the two look at each other
-    var pace = null, offs = [], turn = 0, walking = null, first = true;
-    function hop(e, n, ms, high) {
-      var f = [], k; for (k = 0; k < n; k++) f.push({ offset: k / n, transform: 'translateY(0) scale(1.06,.93)', easing: 'cubic-bezier(.2,.7,.5,1)' }, { offset: (k + 0.45) / n, transform: 'translateY(' + -high + 'px) scale(.97,1.05)', easing: 'cubic-bezier(.5,0,.8,.4)' });
-      f.push({ offset: 1, transform: 'translateY(0) scale(1,1)' }); return move(e, f, { duration: ms });
-    }
-    function stepAbout() {
-      var d = Math.random() < 0.5 ? -1 : 1, far = d * rnd(34, 52), base = 'translate(' + (HOME.x - ME / 2) + 'px,' + (HOME.y - ME * FOOT) + 'px) ';
-      face(d < 0);
-      pace = [move(me, [{ transform: base + 'translateX(0)' }, { offset: 0.28, transform: base + 'translateX(' + far + 'px)' }, { offset: 0.7, transform: base + 'translateX(' + far + 'px)' }, { transform: base + 'translateX(0)' }], { duration: 2800 }), hop(body, 3, 780, 15)];
-      [260, 520, 780].forEach(function (t, k) { later(function () { if (!walking) land(HOME.x + far * (k + 1) / 3, HOME.y); }, t); });
-      later(function () { if (walking) return; face(d > 0); pace.push(hop(body, 3, 780, 15)); }, 1960);
-      later(function () { if (!walking) face(false); }, 2850);
-    }
-    if (!calm) offs.push(beat(1300, 2400, function () {
-      if (walking) return;
-      var r = Math.random();
-      if (wild.length && (first || r < 0.5)) {
-        first = false;
-        var w = wild[turn++ % wild.length], l = mine.living(); out(w);
-        if (l && l.lookAt && !mine.al_flip) l.lookAt([w.b.x > HOME.x ? 1.5 : -0.5, w.b.y < 400 ? 0 : 0.3]);
-        later(function () { if (!walking) mine.hop(); }, 1500);
-      }
-      else if (r < 0.75) stepAbout();
-      else if (r < 0.88) mine.happy();
-      else mine.hop();
-    }));
-
-    // he walks to the place that was tapped, then the battle starts. At most a second; a second tap ends the walk
-    var stopWalk = function () {};
-    function walk(rid, wildId, done) {
-      if (walking) { walking(); return; }
-      var line = null, to = null;
-      wild.forEach(function (w) { if (w.b.id === wildId) to = w.b; });
-      if (G.Ambience) G.Ambience.set('map', { region: rid });
-      if (calm || G.fast) { done(); return; }
-      line = document.createElementNS('http://www.w3.org/2000/svg', 'path'); line.setAttribute('d', o.roadPath(rid));
-      var len = line.getTotalLength(), pts = [], near = 0, best = 1e9, k;
-      for (k = 0; k <= 60; k++) { var q = line.getPointAtLength(len * k / 60); pts.push([q.x, q.y + 10]); }
-      pts.forEach(function (p, i) { var d = Math.hypot(p[0] - HOME.x, p[1] - HOME.y); if (d < best) { best = d; near = i; } });
-      pts = [[HOME.x, HOME.y]].concat(pts.slice(near + 1));
-      if (to) {
-        // it stops in front of the one he meets, not on top of it
-        var e = pts[pts.length - 1], dx = e[0] - to.x, dy = e[1] - to.y, dd = Math.hypot(dx, dy) || 1, r = (to.big ? 88 : 56) + 60;
-        if (dd > r) pts.push([to.x + dx / dd * r, to.y + dy / dd * r + 26]);
-      }
-      var sum = [0]; for (k = 1; k < pts.length; k++) sum[k] = sum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
-      var full = sum[sum.length - 1], ms = Math.max(560, Math.min(WALK_MS, full * 1.7)), t0 = 0, raf = 0, over = false, seg = 1, hops = Math.max(3, Math.round(ms / 170)), steps = 0;
-      var veil = G.el('div', 'al-skip'); veil.dataset.act = 'walk-skip'; veil.addEventListener('click', function () { finish(); });
-      root.appendChild(veil);
-      function finish() { if (over) return; over = true; cancelAnimationFrame(raf); clearTimeout(guard); veil.remove(); walking = null; done(); }
-      var guard = setTimeout(finish, ms + 250);   // a hidden page draws no frames: the battle still starts
-      walking = finish; stopWalk = function () { over = true; cancelAnimationFrame(raf); clearTimeout(guard); walking = null; };
-      (pace || []).forEach(end); me.classList.add('is-walking');
-      raf = requestAnimationFrame(function step(t) {
-        if (over) return;
-        if (!t0) t0 = t;
-        var u = Math.min(1, (t - t0) / ms), at = full * (u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u));
-        while (seg < pts.length - 1 && sum[seg] < at) seg++;
-        var a = pts[seg - 1], b = pts[seg], f = sum[seg] > sum[seg - 1] ? (at - sum[seg - 1]) / (sum[seg] - sum[seg - 1]) : 1;
-        var x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f, small = 1 - 0.3 * Math.max(0, Math.min(1, (HOME.y - y) / 460));   // farther away is a little smaller
-        put(x, y);
-        if (Math.abs(b[0] - a[0]) > 0.5) face(b[0] < a[0]);
-        var p = u * hops, s = Math.abs(Math.sin(p * Math.PI)), low = 1 - s;
-        body.style.transform = 'translateY(' + (-s * 26 * small).toFixed(1) + 'px) rotate(' + ((Math.floor(p) % 2 ? 1 : -1) * s * 4).toFixed(1) + 'deg) scale(' + (small * (1 + low * low * 0.1)).toFixed(3) + ',' + (small * (1 - low * low * 0.12 + s * 0.04)).toFixed(3) + ')';
-        sh.style.transform = 'scale(' + (small * (1 - s * 0.3)).toFixed(3) + ')';
-        if (Math.floor(p) > steps) { steps = Math.floor(p); land(x, y); }
-        if (u < 1) raf = requestAnimationFrame(step); else finish();
-      });
-    }
-    return {
-      walk: walk,
-      stop: function () { stopWalk(); offs.forEach(function (f) { f(); }); timers.forEach(clearTimeout); hs.forEach(function (h) { h.destroy(); }); }
-    };
   }
 
   // ---------- the camp ----------
@@ -396,5 +253,5 @@ window.G = window.G || {};
     });
     return { stop: function () { off = true; clearInterval(keep); if (stopBeat) stopBeat(); timers.forEach(clearTimeout); }, light: light };
   }
-  G.alive = { map: mapLife, camp: campLife, WALK_MS: WALK_MS };
+  G.alive = { map: mapLife, camp: campLife };
 })();

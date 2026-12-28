@@ -1,20 +1,29 @@
 /* The feedback button (night-queue.md line 2; Steve, 2026-12-23: "Simple way of giving feedback", "also give it for the
-   kids"). One tap stands the game still (src/clock.js) and opens one card: a thumb up or down, one big microphone (hold
-   to talk, let go to stop, hold again to say more) and a small pencil for typing. The green tick keeps the note, the
-   cross throws it away, and the game goes on where it was. No text is needed to use it.
+   kids"; 2026-12-28: thumbs on the button, no voice, the text field open from the start). One tap stands the game still
+   (src/clock.js) and opens one card: a thumb up or down and a text field. A thumb alone or text alone is enough. The
+   green tick keeps the note, the cross throws it away, and the game goes on where it was. The game never asks for the
+   microphone. Old spoken notes kept on a device can still be played and deleted on the grown-ups' page.
 
-   Where a note goes depends on who gives it, and the card's `steve` decides:
+   A thumb down also gathers what happened on the screen (details() below), so a fault can be found: named fields picked one
+   by one, never a child's name, a player id, or anything typed. The last few things that happened wait in memory only
+   (ring). A thumb up keeps only the short line of where he was.
+
+   Where a note goes depends on who gives it, and the card's `who` decides:
      child   the note stays in this browser on this device (IndexedDB, `gmtest-notes`). Nothing here sends it
-             anywhere: no server, no play data, no AI. A grown-up plays it back and deletes it on the grown-ups' page,
+             anywhere: no server, no play data, no AI. A grown-up reads it and deletes it on the grown-ups' page,
              tab "Beskeder". Deleting or resetting a player deletes that player's notes too.
-     steve   only on localhost: serve.py saves the sound on this Mac in feedback/ and has the words written out.
-   On localhost a try link (a made-up child) starts as Steve, and everything else starts as the child, so a boy who plays
-   on the Mac is never taken for Steve. The chip on the card says which it is; only a two-second hold changes it, and
-   only for that one note.
+     grown   the note is kept on this device in the same way, and its thumb, its typed text and (thumb down) those
+             details go to Steve as one play data row of the kind `feedback` (sendGrown, the only place here that sends):
+             the same road as "Skriv til Steve" on the grown-ups' page, with the same switch ("Send spilledata"). Where
+             nothing can be sent, the card says that the note stays on this device.
+     steve   every note on localhost: serve.py saves it on this Mac in feedback/.
+   Everywhere else a new note starts as the child's. The small lock "Voksen" makes it the grown-up's: a two-second hold and
+   then the sum in front of the grown-ups' page (G.grownGate). It is only for that one note, and what is on the card then
+   is thrown away: nothing typed as the child can ever be sent as the grown-up's. In doubt it is the child's.
 
-   Shown on localhost. On the published game it is hidden until a grown-up turns it on for that one tablet (the grown-ups'
-   page, tab Test, G.settings.feedback). Hidden for robots and throwaway test players (?fast=1, ?profile=new) unless the
-   address says ?feedback=1. */
+   On from the start everywhere in the test phase (ON_FROM_START). A grown-up's choice on the grown-ups' page, tab Tablet
+   (G.settings.feedback), is kept and wins on every visit but one with ?feedback=0: that one has no button, whatever is
+   saved, and saves nothing. Never shown to robots (?fast=1). */
 window.G = window.G || {};
 (function () {
   'use strict';
@@ -22,45 +31,47 @@ window.G = window.G || {};
   var qs = new URLSearchParams(location.search);
   var LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   var MEMORY = !!G.trying || (qs.get('profile') === 'new' && qs.get('keep') !== '1'); // a made-up child's notes are never kept
-  var PART_MS = 60000, ALL_MS = 180000; // one hold, and all the holds of one note
-  var SHORT_MS = 450;                   // shorter than this is a tap: show him how to hold
-  var TAIL_MS = 220;                    // children let go on their last word
-  var BARS = 36, TEXT_MAX = 1000;
+  var BARS = 36, TEXT_MAX = 1000;       // BARS: how an old spoken note is drawn
 
   G.i18n.add({
-    da: { 'fbk.open': 'Sig hvad du synes', 'fbk.up': 'God', 'fbk.down': 'Ikke god', 'fbk.mic': 'Hold inde og tal', 'fbk.pen': 'Skriv', 'fbk.send': 'Gem', 'fbk.close': 'Luk',
-      'fbk.play': 'Hør', 'fbk.bin': 'Slet optagelsen', 'fbk.thanks': 'Tak!', 'fbk.whoSteve': 'Steve', 'fbk.whoSteveNote': 'Skrives ud med AI', 'fbk.whoKid': 'Barn', 'fbk.whoKidNote': 'Bliver på denne enhed',
-      'fbk.fail': 'Ikke gemt. Prøv igen.', 'fbk.noMic': 'Mikrofonen er slået fra i browseren.', 'fbk.ph': 'Skriv her',
-      'gu.t.notes': 'Beskeder', 'gu.h.notes': 'Beskeder fra børnene', 'gu.h2.notes': 'De ligger kun på denne enhed og bliver ikke sendt nogen steder.', 'fbk.none': 'Ingen beskeder endnu.', 'fbk.kids': 'Børnene',
+    da: { 'fbk.open': 'Sig hvad du synes', 'fbk.up': 'God', 'fbk.down': 'Ikke god', 'fbk.pen': 'Skriv', 'fbk.send': 'Gem', 'fbk.close': 'Luk',
+      'fbk.play': 'Hør', 'fbk.thanks': 'Tak!', 'fbk.whoSteve': 'Steve', 'fbk.whoGrown': 'Voksen', 'fbk.stays': 'Beskeden bliver på denne enhed.', 'fbk.sends': 'Sendes til Steve.', 'fbk.sendsAll': 'Sendes til Steve med det, der skete på skærmen.',
+      'fbk.fail': 'Ikke gemt. Prøv igen.', 'fbk.ph': 'Skriv her',
+      'gu.t.notes': 'Beskeder', 'gu.h.notes': 'Beskeder fra børnene', 'gu.h2.notes': 'Børnenes beskeder bliver på denne enhed.', 'fbk.none': 'Ingen beskeder endnu.', 'fbk.kids': 'Børnene',
       'fbk.steveNote': 'Dine egne beskeder ligger på denne Mac.', 'fbk.del': 'Slet', 'fbk.delSure': 'Tryk igen', 'fbk.noName': 'Uden navn', 'fbk.broken': 'Beskederne kunne ikke hentes.',
-      'fbk.writing': 'Skrives ud nu', 'fbk.noWords': 'Kunne ikke skrives ud', 'fbk.done': 'Klaret',
-      'fbk.sw': 'Knap til beskeder', 'fbk.swNote': 'Barnet kan give en tommel, tale eller skrive. Beskederne bliver på denne enhed, og du hører dem under Alle, Beskeder.',
-      'fbk.at.title': 'Forsiden', 'fbk.at.setup': 'Ny spiller', 'fbk.at.camp': 'Lejren', 'fbk.at.map': 'Kortet', 'fbk.at.dex': 'Gromodex', 'fbk.at.parent': 'Voksensiden', 'fbk.at.battle': 'Kamp', 'fbk.at.levels': 'Level og stjerner', 'fbk.at.guess': 'Hvem er det?', 'fbk.at.vippe': 'Vippen', 'fbk.at.navn': 'Skriv navnet', 'fbk.at.maal': 'Kort til lang', 'fbk.at.mangler': 'Hvad mangler?', 'fbk.at.chance': 'Den heldige pose',
+      'fbk.done': 'Klaret', 'fbk.more': 'Det skete på skærmen', 'fbk.said': 'svarede {x}', 'fbk.wasRight': 'rigtigt svar: {x}', 'fbk.ok': 'rigtigt',
+      'fbk.d.task': 'Opgaven', 'fbk.d.choices': 'Muligheder', 'fbk.d.last': 'Sidste svar', 'fbk.d.life': 'Liv', 'fbk.d.team': 'Hold', 'fbk.d.on': 'Slået til', 'fbk.d.secs': 'Tid på skærmen', 'fbk.d.events': 'Lige før', 'fbk.d.seen': 'Kunne trykkes på', 'fbk.d.version': 'Udgave',
+      'fbk.lifeOf': '{a} af {b}', 'fbk.secs': '{n} sek.', 'fbk.mins': '{n} min.', 'fbk.ago': '{t} før: {x}',
+      'fbk.e.screen': 'åbnede {x}', 'fbk.e.tap': 'trykkede på {x}', 'fbk.e.idk': 'bad om hjælp', 'fbk.e.error': 'fejl i spillet: {x}', 'fbk.e.right': 'klarede en opgave', 'fbk.e.miss': 'ramte ved siden af',
+      'fbk.a.home': 'Hjem', 'fbk.a.speak': 'Hør igen', 'fbk.a.idk': 'Hjælp', 'fbk.a.music': 'Musik', 'fbk.a.opt': 'svar {n}', 'fbk.a.tile': 'brik {n}', 'fbk.a.next': 'Videre',
+      'fbk.sw': 'Knap til beskeder',
+      'fbk.at.title': 'Forsiden', 'fbk.at.setup': 'Ny spiller', 'fbk.at.camp': 'Lejren', 'fbk.at.map': 'Kortet', 'fbk.at.dex': 'Gromodex', 'fbk.at.parent': 'Voksensiden', 'fbk.at.battle': 'Kamp', 'fbk.at.levels': 'Level og stjerner', 'fbk.at.guess': 'Hvem er det?', 'fbk.at.vippe': 'Vippen', 'fbk.at.navn': 'Skriv navnet', 'fbk.at.maal': 'Kort til lang', 'fbk.at.mangler': 'Hvad mangler?', 'fbk.at.chest': 'Kisten',
       'fbk.at.starter': 'Vælg GroMonster', 'fbk.at.friend': 'Ny ven', 'fbk.at.grow': 'Bliver stor', 'fbk.at.line': 'Tallinjen', 'fbk.at.other': 'I spillet' },
-    en: { 'fbk.open': 'Say what you think', 'fbk.up': 'Good', 'fbk.down': 'Not good', 'fbk.mic': 'Hold and talk', 'fbk.pen': 'Type', 'fbk.send': 'Keep', 'fbk.close': 'Close',
-      'fbk.play': 'Listen', 'fbk.bin': 'Delete the recording', 'fbk.thanks': 'Thanks!', 'fbk.whoSteve': 'Steve', 'fbk.whoSteveNote': 'Written out with AI', 'fbk.whoKid': 'Child', 'fbk.whoKidNote': 'Stays on this device',
-      'fbk.fail': 'Not saved. Try again.', 'fbk.noMic': 'The microphone is off in the browser.', 'fbk.ph': 'Type here',
-      'gu.t.notes': 'Notes', 'gu.h.notes': 'Notes from the children', 'gu.h2.notes': 'They are on this device only and are not sent anywhere.', 'fbk.none': 'No notes yet.', 'fbk.kids': 'The children',
+    en: { 'fbk.open': 'Say what you think', 'fbk.up': 'Good', 'fbk.down': 'Not good', 'fbk.pen': 'Type', 'fbk.send': 'Keep', 'fbk.close': 'Close',
+      'fbk.play': 'Listen', 'fbk.thanks': 'Thanks!', 'fbk.whoSteve': 'Steve', 'fbk.whoGrown': 'Grown-up', 'fbk.stays': 'The note stays on this device.', 'fbk.sends': 'Sent to Steve.', 'fbk.sendsAll': 'Sent to Steve with what happened on the screen.',
+      'fbk.fail': 'Not saved. Try again.', 'fbk.ph': 'Type here',
+      'gu.t.notes': 'Notes', 'gu.h.notes': 'Notes from the children', 'gu.h2.notes': 'The children\'s notes stay on this device.', 'fbk.none': 'No notes yet.', 'fbk.kids': 'The children',
       'fbk.steveNote': 'Your own notes are on this Mac.', 'fbk.del': 'Delete', 'fbk.delSure': 'Tap again', 'fbk.noName': 'No name', 'fbk.broken': 'The notes could not be read.',
-      'fbk.writing': 'Being written out', 'fbk.noWords': 'Could not be written out', 'fbk.done': 'Done',
-      'fbk.sw': 'Notes button', 'fbk.swNote': 'The child can give a thumb, talk or type. The notes stay on this device, and you hear them under Everyone, Notes.',
-      'fbk.at.title': 'Title', 'fbk.at.setup': 'New player', 'fbk.at.camp': 'Camp', 'fbk.at.map': 'Map', 'fbk.at.dex': 'Gromodex', 'fbk.at.parent': 'Grown-ups\' page', 'fbk.at.battle': 'Battle', 'fbk.at.levels': 'Level and stars', 'fbk.at.guess': 'Who is it?', 'fbk.at.vippe': 'The seesaw', 'fbk.at.navn': 'Write the name', 'fbk.at.maal': 'Short to long', 'fbk.at.mangler': 'What is missing?', 'fbk.at.chance': 'The lucky sack',
+      'fbk.done': 'Done', 'fbk.more': 'What happened on the screen', 'fbk.said': 'answered {x}', 'fbk.wasRight': 'right answer: {x}', 'fbk.ok': 'right',
+      'fbk.d.task': 'The task', 'fbk.d.choices': 'Choices', 'fbk.d.last': 'Last answer', 'fbk.d.life': 'Life', 'fbk.d.team': 'Team', 'fbk.d.on': 'Turned on', 'fbk.d.secs': 'Time on the screen', 'fbk.d.events': 'Just before', 'fbk.d.seen': 'Could be tapped', 'fbk.d.version': 'Version',
+      'fbk.lifeOf': '{a} of {b}', 'fbk.secs': '{n} sec.', 'fbk.mins': '{n} min.', 'fbk.ago': '{t} before: {x}',
+      'fbk.e.screen': 'opened {x}', 'fbk.e.tap': 'tapped {x}', 'fbk.e.idk': 'asked for help', 'fbk.e.error': 'a fault in the game: {x}', 'fbk.e.right': 'solved one', 'fbk.e.miss': 'missed',
+      'fbk.a.home': 'Home', 'fbk.a.speak': 'Listen again', 'fbk.a.idk': 'Help', 'fbk.a.music': 'Music', 'fbk.a.opt': 'answer {n}', 'fbk.a.tile': 'tile {n}', 'fbk.a.next': 'Next',
+      'fbk.sw': 'Notes button',
+      'fbk.at.title': 'Title', 'fbk.at.setup': 'New player', 'fbk.at.camp': 'Camp', 'fbk.at.map': 'Map', 'fbk.at.dex': 'Gromodex', 'fbk.at.parent': 'Grown-ups\' page', 'fbk.at.battle': 'Battle', 'fbk.at.levels': 'Level and stars', 'fbk.at.guess': 'Who is it?', 'fbk.at.vippe': 'The seesaw', 'fbk.at.navn': 'Write the name', 'fbk.at.maal': 'Short to long', 'fbk.at.mangler': 'What is missing?', 'fbk.at.chest': 'The chest',
       'fbk.at.starter': 'Choosing a GroMonster', 'fbk.at.friend': 'New friend', 'fbk.at.grow': 'Growing up', 'fbk.at.line': 'The number line', 'fbk.at.other': 'In the game' }
   });
 
   // ---------- pictures ----------
   var THUMB = '<rect x="1.9" y="10.1" width="4.9" height="11" rx="1.7" fill="currentColor"/><path d="M8.3 10.9L12 3.5c.4-.8 1.1-1.2 1.9-1 1.4.2 2.2 1.5 1.9 3l-.7 3.4h4.4c1.6 0 2.7 1.4 2.3 2.9l-1.8 7c-.3 1.3-1.4 2.2-2.7 2.2h-6.6c-1.3 0-2.4-1.1-2.4-2.4z" fill="currentColor"/>';
-  var MIC = '<rect x="8.4" y="1.8" width="7.2" height="12.6" rx="3.6" fill="currentColor"/><path d="M4.9 10.8a7.1 7.1 0 0 0 14.2 0M12 18v3.6M8.4 21.8h7.2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>';
   var ART = {
     up: THUMB,
     down: '<g transform="matrix(1 0 0 -1 0 24)">' + THUMB + '</g>',
-    mic: MIC,
-    micOff: '<g opacity=".5">' + MIC + '</g><path d="M4 3.5l16 17" stroke="#ff7a7a" stroke-width="3" stroke-linecap="round"/>',
-    pen: '<path d="M4 20l1.2-5L15.9 4.3a2.2 2.2 0 0 1 3.1 0l.7.7a2.2 2.2 0 0 1 0 3.1L9 18.8z" fill="currentColor"/><path d="M14 6.4l3.6 3.6" stroke="rgba(0,0,0,.4)" stroke-width="1.6"/>',
     bin: '<path d="M5.5 8h13l-1 12a1.8 1.8 0 0 1-1.8 1.6H8.3A1.8 1.8 0 0 1 6.5 20z" fill="currentColor"/><path d="M3.8 5.6h16.4M9.3 5.2l.7-2.4h4l.7 2.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 11.5v6.4M14 11.5v6.4" stroke="rgba(0,0,0,.4)" stroke-width="1.7" stroke-linecap="round"/>',
     pause: '<rect x="5.5" y="4" width="4.8" height="16" rx="1.6" fill="currentColor"/><rect x="13.7" y="4" width="4.8" height="16" rx="1.6" fill="currentColor"/>',
-    bubble: '<path d="M4.4 2.6h15.2a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7.4l-5 4.4c-.6.5-1.4.1-1.4-.7v-3.7H4.4a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3z" fill="currentColor"/><g transform="translate(6.6 4.5) scale(.45)" style="color:#0b1430">' + THUMB + '</g>',
-    hand: '<path d="M9 11V4.2a1.7 1.7 0 0 1 3.4 0v5.2l5 1c1.4.3 2.3 1.6 2.1 3l-.7 4.6a4 4 0 0 1-4 3.4h-2.2a5 5 0 0 1-4-2l-4-5.5c-.7-1 .5-2.4 1.7-1.8z" fill="#fff" stroke="#0b1430" stroke-width="1.5" stroke-linejoin="round"/>'
+    fold: '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    // the button: a thumb up and a thumb down together, each with a dark edge so they stay two at 34 px
+    both: '<g stroke="#0b1430" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"><g transform="translate(-.6 -.4) scale(.66)" style="color:#b9ffc6">' + THUMB + '</g><g transform="translate(8.8 24.4) scale(.66 -.66)" style="color:#ffcf8f">' + THUMB + '</g></g>'
   };
   function art(n) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ART[n] + '</svg>'; }
   function btn(cls, html, label, act) {
@@ -73,11 +84,14 @@ window.G = window.G || {};
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* no motor */ } }
 
   // ---------- is it on ----------
+  // For the test phase (Steve, 2026-12-28): on for everybody until a grown-up says no. false here brings back "off until a
+  // grown-up turns it on". This is the only place that decides it.
+  var ON_FROM_START = true, touched = false;   // touched: the switch was used in this visit, so it shows what it does
+  // G.settings.feedback: null until a grown-up touches the switch, and only the switch ever writes true or false
   function on() {
-    if (qs.get('feedback') === '0') return false;
-    if (LOCAL && qs.get('feedback') === '1') return true;
-    if (G.fast || qs.get('profile') === 'new') return false;
-    return LOCAL ? G.settings.feedback !== false : G.settings.feedback === true;
+    if (G.fast && !(LOCAL && qs.get('feedback') === '1')) return false;
+    if (qs.get('feedback') === '0' && !touched) return false;   // for this visit (tests, films): wins over a saved Til, and nothing is saved
+    return G.settings.feedback != null ? !!G.settings.feedback : ON_FROM_START;
   }
 
   // ---------- the notes kept on this device ----------
@@ -150,46 +164,96 @@ window.G = window.G || {};
     return t;
   }
 
-  // ---------- the microphone ----------
-  // It is asked for at the first hold and let go of when the card closes. Only what is said while holding is kept.
-  var mic = { stream: null, ac: null, an: null, asking: null };
-  function micOpen() {
-    if (mic.stream && mic.stream.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) return Promise.resolve(mic.stream);
-    if (mic.asking) return mic.asking;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return Promise.reject(new Error('no microphone here'));
-    mic.asking = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
-      .then(function (st) {
-        mic.asking = null;
-        if (!P) { st.getTracks().forEach(function (t) { t.stop(); }); throw new Error('closed'); }
-        micClose(); // an old one whose track ended
-        mic.stream = st;
-        try {
-          var AC = window.AudioContext || window.webkitAudioContext;
-          mic.ac = new AC(); mic.an = mic.ac.createAnalyser(); mic.an.fftSize = 1024;
-          mic.ac.createMediaStreamSource(st).connect(mic.an); // for the moving bars only; it is not played
-          if (mic.ac.state === 'suspended') mic.ac.resume().catch(function () {});
-        } catch (e) { mic.an = null; }
-        return st;
-      }, function (e) { mic.asking = null; throw e; });
-    return mic.asking;
+  // ---------- what happened on the screen ----------
+  // The last things that happened, newest last. In memory only: a reload empties it, and nothing here is ever saved by
+  // itself. It leaves this list only as part of a note with a thumb down. Another player starts with an empty one (entered).
+  var RING = 15, ring = [], lastAnswer = null, since = 0, slot = null, version = null;
+  var SMALL = ['guess', 'vippe', 'navn', 'maal', 'mangler', 'chest', 'waffle', 'bridge'];   // their screens hold only the game's own words
+  function saw(what, more) {
+    ring.push(Object.assign({ at: G.clock.now(), what: what }, more));
+    if (ring.length > RING) ring.shift();
   }
-  function micClose() {
-    if (mic.stream) mic.stream.getTracks().forEach(function (t) { t.stop(); });
-    if (mic.ac) mic.ac.close().catch(function () {});
-    mic.stream = mic.ac = mic.an = null;
+  // no child's name in any text that is kept: every name on this device is taken out, also with an s after it
+  function noNames(v) {
+    var t = String(v == null ? '' : v);
+    ((G.data && G.data.profiles) || []).concat(G.profile || []).forEach(function (p) {
+      var n = p && String(p.name || '').trim();
+      if (n) t = t.replace(new RegExp('(?<![\\p{L}\\p{N}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=s?(?![\\p{L}\\p{N}]))', 'giu'), '(navn)');
+    });
+    return t.replace(/\s+/g, ' ').trim();
   }
-  function level() {
-    if (!mic.an) return 0.3;
-    var a = new Float32Array(mic.an.fftSize), s = 0;
-    mic.an.getFloatTimeDomainData(a);
-    for (var i = 0; i < a.length; i++) s += a[i] * a[i];
-    return Math.min(1, Math.pow(Math.sqrt(s / a.length) * 3, 0.7));
+  function optText(o) { return o == null ? '' : typeof o !== 'object' ? String(o) : String(o.label || o.say || o.emoji || (o.v != null ? o.v : '')); }
+  // what he could pick from in a task, and an answer as a grown-up reads it
+  function choicesOf(t) {
+    var a = t.ui === 'choice' ? (t.choice || {}).options : t.ui === 'match' ? (t.match || {}).options || (t.match || {}).pieces : (t[t.ui] || {}).tiles;
+    return Array.isArray(a) ? a.map(function (o) { return noNames(optText(o)); }) : [];
   }
-  function mime() {
-    return ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].filter(function (m) {
-      try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; }
-    })[0] || '';
+  function answerSaid(t, v) {
+    if (v == null) return '';
+    var c = choicesOf(t);
+    if ((t.ui === 'choice' || t.ui === 'match') && typeof v === 'number') return c[v] || String(v + 1);
+    if (t.ui === 'build' && Array.isArray(v)) return v.map(function (i) { return c[i]; }).join((t.build || {}).op === 'product' ? ' × ' : ' + ');
+    return noNames(Array.isArray(v) ? v.join(', ') : typeof v === 'boolean' ? '' : v);
   }
+  // called by src/battle.js for every answer: value is null when he asked for help
+  function answered(task, value, right, ok) {
+    var said = answerSaid(task, value), sol = answerSaid(task, right);
+    lastAnswer = { id: task.id, step: task.step, text: noNames(task.prompt), given: said, right: sol, ok: !!ok };
+    saw(value == null ? 'idk' : 'answer', { given: said, right: sol, ok: !!ok });
+  }
+  function textOf(sel) { return noNames([].map.call(document.querySelectorAll(sel), function (e) { return e.innerText || ''; }).join(' ')); }
+  // the named things on the screen now, by the code's own names (data-act), never by their labels
+  function namedThings() {
+    var out = [];
+    [].forEach.call(document.querySelectorAll('.screens [data-act]'), function (e) {
+      var r = e.getBoundingClientRect(), n = e.dataset.act;
+      if (out.indexOf(n) < 0 && r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight && getComputedStyle(e).visibility !== 'hidden') out.push(n);
+    });
+    return out;
+  }
+  // Built from named fields only, then held to the same list once more (G.Playlog.details, src/playlog.js).
+  function details() {
+    var w = where(), now = G.clock.now(), s = null, d;
+    d = { version: version, screen: w.screen, scene: w.scene, region: w.region, wild: w.wild, phase: w.phase, fighter: w.fighter, grade: w.grade, power: w.power,
+      secs: Math.round((now - since) / 1000), last: lastAnswer, seen: namedThings(),
+      team: G.profile ? (G.profile.team || []).filter(Boolean).map(function (id) { return G.formId(G.profile, id); }) : [],
+      on: { slips: G.isOn('slips'), finish: G.isOn('finish'), ask: G.isOn('ask'), line_turns: G.isOn('lineTurns'), guardian: G.isOn('guardian'), tree: G.isOn('tree'),
+        nature: G.isOn('ambience'), music: G.settings.musicOn !== false, voice: G.settings.voice !== false, still: document.documentElement.classList.contains('still') },
+      events: ring.map(function (e) { return { ago: Math.round((now - e.at) / 1000), what: e.what, name: e.name, given: e.given, right: e.right, ok: e.ok }; }) };
+    if (w.screen === 'battle' && G.Battle && G.Battle.robot) { try { s = G.Battle.robot.state(); } catch (e) { s = null; } }
+    if (s && s.phase !== 'none') {
+      d.mode = s.mode;
+      d.life = { mine: s.life, mine_max: s.lifeMax, wild: s.wildLife, wild_max: s.wildLifeMax, streak: s.streak, first_try: s.firstTry, tasks: s.tasks };
+      if (s.task && s.phase !== 'line' && s.phase !== 'offer' && s.phase !== 'result') d.task = { id: s.task.id, step: s.task.step, kind: s.task.ui, text: noNames(s.task.prompt),
+        shown: textOf('.bt-panel'), choices: choicesOf(s.task), right: answerSaid(s.task, s.solution) };
+    } else if (SMALL.indexOf(w.screen) >= 0) {
+      d.task = { kind: w.screen, shown: textOf('.screen-' + w.screen), choices: [].map.call(document.querySelectorAll('.screen-' + w.screen + ' button[data-act]'), function (b) { return noNames(b.textContent); }).filter(function (t) { return t && t.length < 25; }) };
+    }
+    return G.Playlog.details(d);
+  }
+  // taps on named buttons, but not on this card, nor on the pages of the grown-ups and of a new player
+  window.addEventListener('click', function (ev) {
+    try {
+      var b = ev.target.closest && ev.target.closest('[data-act]'), on = G.current && G.current();
+      if (b && !b.closest('.fbk-root') && b.dataset.act !== 'feedback' && on !== 'parent' && on !== 'setup' && on !== 'title') saw('tap', { name: b.dataset.act });
+    } catch (e) { /* the list never breaks the game */ }
+  }, true);
+  // faults: the words of the message without names, never the object that came with it
+  function fault(m) { try { saw('error', { name: noNames(m && m.message || (typeof m === 'string' ? m : 'unknown')).replace(/[^\p{L}\p{N}_.:-]+/gu, '_').slice(0, 60) }); } catch (e) { /* nothing */ } }
+  window.addEventListener('error', function (e) { if (e.message) fault(e.message); });
+  window.addEventListener('unhandledrejection', function (e) { fault(e.reason); });
+  var told = console.error;
+  console.error = function (a, b) { fault(b instanceof Error ? b : a); return told.apply(console, arguments); };
+  // the small games tell right and wrong only by their sound
+  var sound = G.sfx;
+  G.sfx = function (n) { if ((n === 'right' || n === 'miss') && SMALL.indexOf(G.current()) >= 0) saw(n); return sound.apply(G, arguments); };
+  // which build this is: the published game carries it, the test address keeps it in a file beside the page
+  version = (window.GROMONSTERS_SYNC || {}).version || null;
+  if (!version && !LOCAL) window.addEventListener('load', function () {
+    fetch('version.txt').then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { if (/^[0-9a-f]{40}\+?\s*$/.test(t)) version = t.trim().slice(0, 12); }).catch(function () { /* no net: no version */ });
+  });
+
+  // ---------- how an old spoken note is drawn ----------
   // many levels to BARS bars
   function toBars(list) {
     var out = [];
@@ -232,11 +296,13 @@ window.G = window.G || {};
   }
 
   // ---------- the card ----------
+  // a computer with a real keyboard and no touch: there the cursor stands in the field at once
+  var KEYBOARD = !navigator.maxTouchPoints && !!window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
   var P = null;       // the open card
   // the keys while the card is open, wherever the focus is: Escape closes it, and none reaches the game
   function keys(ev) {
     if (!P) return;
-    if (ev.type === 'keydown' && ev.key === 'Escape') { ev.stopImmediatePropagation(); close(); }
+    if (ev.type === 'keydown' && ev.key === 'Escape') { ev.stopImmediatePropagation(); if (P.gate) P.gate(); else close(); }
     else if (!P.root.contains(ev.target)) ev.stopImmediatePropagation();
   }
   function open() {
@@ -244,52 +310,34 @@ window.G = window.G || {};
     G.clock.pause();
     var stage = document.getElementById('stage'), root = G.el('div', 'fbk-root');
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', G.t('fbk.open'));
-    P = { root: root, thumb: null, parts: [], phase: 'idle', want: false, busy: false, steve: LOCAL && !!G.trying, where: where(), timers: [], pid: null };
+    P = { root: root, thumb: null, busy: false, who: LOCAL ? 'steve' : 'child', where: where(), details: null, timers: [] };
+    try { P.details = details(); } catch (e) { /* a note without details is still a note */ }   // now: the card itself is not part of what happened
     var card = P.card = G.el('div', 'fbk-card panel');
     root.appendChild(G.el('div', 'fbk-veil'));
-    // his own GroMonster looks over the edge and listens
+    // his own GroMonster looks over the edge
     P.friend = G.el('div', 'fbk-friend'); P.friend.appendChild(G.picture((G.profile && G.partnerId()) || 'mosli')); root.appendChild(P.friend);
-    if (LOCAL) whoChip(card);
+    if (P.who !== 'steve') whoChip(card);
     var x = btn('btn btn-round fbk-close', G.icon('close'), 'fbk.close', 'fbk-close'); G.tap(x, close); card.appendChild(x);
 
     var thumbs = G.el('div', 'fbk-thumbs');
     P.thumbs = ['up', 'down'].map(function (k) {
       var b = btn('btn fbk-thumb is-' + k, art(k), 'fbk.' + k, 'fbk-' + k);
-      G.tap(b, function () { if (P.busy) return; P.thumb = P.thumb === k ? null : k; buzz(12); paint(); });
+      G.tap(b, function () { if (P.busy) return; P.thumb = P.thumb === k ? null : k; buzz(12); paint(); if (KEYBOARD) P.text.focus({ preventScroll: true }); });
       thumbs.appendChild(b); return b;
     });
     card.appendChild(thumbs);
 
-    var slot = G.el('div', 'fbk-slot');
-    P.wave = G.el('div', 'fbk-wave fbk-bars', barsHtml(new Array(BARS).fill(0))); P.wave.setAttribute('aria-hidden', 'true'); slot.appendChild(P.wave);
-    P.take = G.el('div', 'fbk-take');
-    var play = btn('btn btn-round fbk-play', G.icon('play'), 'fbk.play', 'fbk-play');
-    P.takeBars = G.el('div', 'fbk-bars'); P.time = G.el('span', 'fbk-time num');
-    var bin = btn('btn btn-round fbk-bin', art('bin'), 'fbk.bin', 'fbk-bin');
-    G.tap(play, function () { playParts(P.parts, play, P.takeBars); });
-    G.tap(bin, function () { if (P.busy) return; stopPlaying(); P.parts = []; paint(); });
-    [play, P.takeBars, P.time, bin].forEach(function (e) { P.take.appendChild(e); });
-    slot.appendChild(P.take);
-    P.text = G.el('textarea', 'fbk-text'); P.text.maxLength = TEXT_MAX; P.text.rows = 2; P.text.placeholder = G.t('fbk.ph');
+    var row = G.el('div', 'fbk-row');
+    P.text = G.el('textarea', 'fbk-text'); P.text.maxLength = TEXT_MAX; P.text.rows = 3; P.text.placeholder = G.t('fbk.ph');
     P.text.setAttribute('aria-label', G.t('fbk.pen')); P.text.dataset.act = 'fbk-text';
     P.text.addEventListener('input', paint);
     P.text.addEventListener('focus', function () { root.classList.add('is-typing'); });
-    P.text.addEventListener('blur', function () { root.classList.remove('is-typing'); });
-    slot.appendChild(P.text);
-    card.appendChild(slot);
-
-    var row = G.el('div', 'fbk-row');
-    P.pen = btn('btn btn-round fbk-pen', art('pen'), 'fbk.pen', 'fbk-pen');
-    G.tap(P.pen, function () { if (P.busy) return; P.typing = !P.typing || !!P.text.value.trim(); paint(); if (P.typing) P.text.focus(); });
-    P.micWrap = G.el('div', 'fbk-micwrap');
-    P.mic = btn('btn fbk-mic', art('mic'), 'fbk.mic', 'fbk-mic');
-    P.ring = G.el('div', 'fbk-ring', '<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="93"/></svg>');
-    P.hand = G.el('div', 'fbk-hand', art('hand'));
-    [P.ring, P.mic, P.hand].forEach(function (e) { P.micWrap.appendChild(e); });
-    holdToTalk(P.mic);
+    // a moment later, so the card has not moved from under the finger that taps the tick
+    P.text.addEventListener('blur', function () { if (P) later(function () { if (document.activeElement !== P.text) root.classList.remove('is-typing'); }, 300); });
+    row.appendChild(P.text);
     P.send = btn('btn btn-green btn-round fbk-send', G.icon('check'), 'fbk.send', 'fbk-send');
     G.tap(P.send, save);
-    [P.pen, P.micWrap, P.send].forEach(function (e) { row.appendChild(e); });
+    row.appendChild(P.send);
     card.appendChild(row);
     P.note = G.el('div', 'fbk-note'); P.note.setAttribute('role', 'status'); card.appendChild(P.note);
 
@@ -303,53 +351,51 @@ window.G = window.G || {};
     P.inert = [].filter.call(stage.children, function (e) { return !e.inert; });
     P.inert.forEach(function (e) { e.inert = true; });
     stage.appendChild(root);
+    root.tabIndex = -1;
     paint();
-    P.mic.focus({ preventScroll: true });
+    (KEYBOARD ? P.text : root).focus({ preventScroll: true });   // on a tablet the keyboard comes only when the field is tapped
   }
 
   function paint() {
     if (!P) return;
-    var rec = P.phase === 'rec' || P.phase === 'tail', any = !!(P.thumb || P.parts.length || P.text.value.trim());
-    P.root.dataset.phase = P.phase;
+    var go = !!(P.thumb || P.text.value.trim()) && !P.busy;
     P.root.dataset.thumb = P.thumb || '';
     ['up', 'down'].forEach(function (k, i) { P.thumbs[i].classList.toggle('on', P.thumb === k); P.thumbs[i].setAttribute('aria-pressed', String(P.thumb === k)); });
-    P.wave.hidden = !rec;
-    P.take.hidden = rec || !P.parts.length;
-    P.text.hidden = !P.typing;
-    P.pen.classList.toggle('on', !!P.typing);
-    if (P.parts.length && P.painted !== P.parts.length) {
-      P.takeBars.innerHTML = barsHtml(toBars(P.parts.reduce(function (a, p) { return a.concat(p.levels); }, [])));
-      P.time.textContent = mins(spoken());
-    }
-    P.painted = P.parts.length;
-    var go = any && P.phase === 'idle' && !P.busy;
     P.send.classList.toggle('is-off', !go); P.send.setAttribute('aria-disabled', String(!go));
+    tell(P.failed ? 'fbk.fail' : P.who === 'child' ? 'fbk.stays' : P.who === 'steve' ? null : !canSend() ? 'fbk.stays' : P.thumb === 'down' ? 'fbk.sendsAll' : 'fbk.sends');
   }
-  function spoken() { return P.parts.reduce(function (a, p) { return a + p.ms; }, 0); }
   function tell(line) { P.note.textContent = line ? G.t(line) : ''; }
   function later(fn, ms) { var p = P, t = R.setTimeout(function () { if (P === p) fn(); }, ms); p.timers.push(t); return t; }
 
-  // who gives this note (only on the Mac). Two seconds of holding changes it: a child does not do that by accident.
+  // the grown-up's thumb and text can leave this device: src/playlog.js can send, and the switch "Send spilledata" is on
+  function canSend() { return !!(G.playlog && G.playlog.on && G.settings.playData !== false); }
+  // a grown-up's note to Steve: one row, these fields picked by name. Never a child's note
+  function sendGrown(n) {
+    if (n.who !== 'grown' || !canSend() || !(n.text || n.thumb)) return;
+    try { G.playlog.log('feedback', { text: n.text, thumb: n.thumb, screen: n.where.screen, details: n.details }); G.playlog.flush(); } catch (e) { /* the log never breaks the game */ }
+  }
+
+  // the way for a grown-up: a small lock. Two seconds of holding bring the sum of the grown-ups' page, and until it is right
+  // nothing changes. Held once more, the note is the child's again.
   function whoChip(card) {
-    var b = G.el('button', 'fbk-who'), t = 0;
-    b.type = 'button'; b.dataset.act = 'fbk-who'; b.dataset.sfx = 'none';
-    function show() {
-      b.classList.toggle('is-steve', P.steve);
-      b.innerHTML = '<span class="fbk-fill"></span>' + G.icon(P.steve ? 'star' : 'lock') + '<span class="fbk-whotext"><b></b><small></small></span>';
-      b.querySelector('b').textContent = P.steve ? G.t('fbk.whoSteve') : (G.profile && G.profile.name) || G.t('fbk.whoKid');
-      b.querySelector('small').textContent = G.t(P.steve ? 'fbk.whoSteveNote' : 'fbk.whoKidNote');
-    }
+    var b = G.el('button', 'fbk-who', '<span class="fbk-fill"></span>' + G.icon('lock') + '<b></b>'), t = 0;
+    b.type = 'button'; b.dataset.act = 'fbk-who'; b.dataset.sfx = 'none'; b.querySelector('b').textContent = G.t('fbk.whoGrown');
+    function show() { b.classList.toggle('is-grown', P.who === 'grown'); b.setAttribute('aria-pressed', String(P.who === 'grown')); }
     function off() { R.clearTimeout(t); t = 0; b.classList.remove('holding'); }
     function down() {
-      if (t || P.busy || P.phase !== 'idle') return;
+      if (t || P.busy) return;
       b.classList.add('holding');
       t = later(function () {
         off();
-        if (P.busy || P.phase !== 'idle') return;
-        // what is already on the card was given by the other one: it is not carried over
-        stopPlaying(); P.steve = !P.steve; P.parts = []; P.thumb = null; P.text.value = ''; P.typing = false; P.noteId = null;
-        buzz(30); show(); paint();
+        if (P.busy || P.gate) return;
+        if (P.who === 'child') sum(b, turn); else turn();
       }, 2000);
+    }
+    function turn() {
+      // what is already on the card was given by the other one: it is not carried over
+      P.who = P.who === 'child' ? 'grown' : 'child';
+      P.thumb = null; P.text.value = ''; P.noteId = null; P.failed = false; P.text.blur();
+      buzz(30); show(); paint(); if (KEYBOARD) P.text.focus({ preventScroll: true });
     }
     b.addEventListener('pointerdown', down);
     b.addEventListener('keydown', function (ev) { if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat) down(); });
@@ -357,121 +403,49 @@ window.G = window.G || {};
     show(); card.appendChild(b);
   }
 
-  // ---------- hold to talk ----------
-  function holdToTalk(b) {
-    b.addEventListener('pointerdown', function (ev) {
-      if (!P || ev.button > 0 || P.pid != null) return;
-      ev.preventDefault(); P.pid = ev.pointerId;
-      try { b.setPointerCapture(ev.pointerId); } catch (e) { /* the finger may slide off */ }
-      press();
-    });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
-      b.addEventListener(n, function (ev) { if (P && ev.pointerId === P.pid) { P.pid = null; release(); } });
-    });
-    b.addEventListener('keydown', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); if (!ev.repeat) press(); } });
-    b.addEventListener('keyup', function (ev) { if (ev.key === ' ' || ev.key === 'Enter') { ev.preventDefault(); release(); } });
+  // the sum, over the card. The cross and Escape lead back to the card as it was
+  function sum(from, yes) {
+    var p = P, over = G.el('div', 'fbk-gate'), x = btn('btn btn-round fbk-close', G.icon('close'), 'fbk.close', 'fbk-gate-close');
+    function away() { if (P === p) P.gate = null; over.remove(); p.card.inert = false; }
+    P.gate = function () { away(); from.focus({ preventScroll: true }); };
+    P.card.inert = true;
+    G.grownGate(over, function () { if (P !== p || !p.gate) return; away(); yes(); }).appendChild(x);
+    G.tap(x, p.gate);
+    P.root.appendChild(over); x.focus({ preventScroll: true });
   }
-  function press() {
-    if (mic.ac && mic.ac.state === 'suspended') mic.ac.resume().catch(function () {});
-    if (P && !P.busy && P.phase === 'asking') { P.want = true; return; } // let go and held again before the microphone was open
-    if (!P || P.busy || P.phase !== 'idle') return;
-    if (ALL_MS - spoken() < 1000) { nope(P.micWrap); return; }
-    stopPlaying(); tell(null); P.hand.classList.remove('show');
-    P.want = true; P.phase = 'asking'; paint();
-    var p = P;
-    micOpen().then(function (st) {
-      if (P !== p) return;
-      P.root.classList.remove('no-mic'); P.mic.innerHTML = art('mic');
-      // the browser asked for the microphone and he let go to answer: show him to hold again
-      if (!P.want) { P.phase = 'idle'; paint(); hint(); return; }
-      record(st);
-    }).catch(function (e) {
-      if (P !== p) return;
-      P.want = false; P.phase = 'idle'; P.root.classList.add('no-mic'); P.mic.innerHTML = art('micOff'); tell('fbk.noMic'); nope(P.micWrap); paint();
-      console.warn('microphone', e && e.name);
-    });
-  }
-  function record(st) {
-    var type = mime(), chunks = [], levels = [], p = P, from = R.now(), max = Math.min(PART_MS, ALL_MS - spoken());
-    var rec = new MediaRecorder(st, Object.assign({ audioBitsPerSecond: 48000 }, type ? { mimeType: type } : {}));
-    P.rec = rec; P.until = null;
-    rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
-    rec.onstop = function () {
-      R.cancelAnimationFrame(p.raf);
-      if (P !== p) return;                                   // closed meanwhile: nothing is kept
-      var end = R.now(), held = (P.until || end) - from;
-      P.rec = null; P.phase = 'idle'; P.want = false; P.until = null; P.ring.style.setProperty('--p', 0); P.root.style.setProperty('--lv', 0);
-      if (held < SHORT_MS || !chunks.length) hint();
-      else P.parts.push({ blob: new Blob(chunks, { type: rec.mimeType || type || 'audio/webm' }), ms: Math.round(end - from), levels: levels });
-      paint();
-    };
-    rec.onerror = function () { if (P === p) stopRec(); };
-    rec.start();
-    P.phase = 'rec'; buzz(30); paint();
-    var bars = P.wave.children, lastBar = 0;
-    (function frame() {
-      if (P !== p || P.rec !== rec) return;
-      var t = R.now() - from, v = level();
-      if (t - lastBar > 60) {
-        lastBar = t; levels.push(v);
-        for (var i = 0; i < bars.length; i++) bars[i].style.setProperty('--v', Math.max(0.08, levels[levels.length - bars.length + i] || 0));
-      }
-      P.ring.style.setProperty('--p', Math.min(1, t / max));
-      P.root.style.setProperty('--lv', v.toFixed(2));
-      P.raf = R.requestAnimationFrame(frame);
-    })();
-    later(function () { if (P.rec === rec) stopRec(); }, max);
-  }
-  function release() {
-    if (!P) return;
-    P.want = false;
-    if (P.phase !== 'rec') return;
-    P.phase = 'tail'; P.until = R.now(); paint();
-    var rec = P.rec;
-    later(function () { if (P.rec === rec) stopRec(); }, TAIL_MS);
-  }
-  function stopRec() { if (P && P.rec && P.rec.state !== 'inactive') P.rec.stop(); }
-  function hint() { P.hand.classList.remove('show'); void P.hand.offsetWidth; P.hand.classList.add('show'); }
+
   function nope(e) { e.classList.remove('nope'); void e.offsetWidth; e.classList.add('nope'); }
 
   // ---------- keep it ----------
-  function b64(blob) {
-    return new Promise(function (res, rej) {
-      var f = new FileReader();
-      f.onload = function () { res(String(f.result).split(',').pop()); }; f.onerror = function () { rej(f.error); };
-      f.readAsDataURL(blob);
-    });
-  }
   function sendToMac(n) {
-    return Promise.all(n.parts.map(function (p) { return b64(p.blob).then(function (d) { return { data: d, type: p.blob.type, ms: p.ms, bars: p.bars }; }); })).then(function (parts) {
-      return fetch('/__feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ note: { id: n.id, at: n.at, who: 'steve', thumb: n.thumb, text: n.text, where: n.where, parts: parts } }) });
-    }).then(function (r) { if (!r.ok) throw new Error('serve.py answered ' + r.status); });
+    return fetch('/__feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note: { id: n.id, at: n.at, who: 'steve', thumb: n.thumb, text: n.text, where: n.where, details: n.details } }) })
+      .then(function (r) { if (!r.ok) throw new Error('serve.py answered ' + r.status); });
   }
   function save() {
-    if (!P || P.busy || P.phase !== 'idle') return;
+    if (!P || P.busy) return;
     var text = P.text.value.trim();
-    if (!P.thumb && !P.parts.length && !text) return;
-    stopPlaying(); P.busy = true; tell(null); paint();
+    if (!P.thumb && !text) return;
+    P.busy = true; P.failed = false; paint();
     var p = P, pr = G.profile, kept;
-    var n = { id: P.noteId || (P.noteId = uid()), at: Date.now(), thumb: P.thumb, text: text.slice(0, TEXT_MAX), where: P.where,
-      parts: P.parts.map(function (x) { return { blob: x.blob, ms: x.ms, bars: toBars(x.levels) }; }) };
-    if (P.steve) kept = sendToMac(n);
+    var n = { id: P.noteId || (P.noteId = uid()), at: Date.now(), thumb: P.thumb, who: P.who, text: text.slice(0, TEXT_MAX), where: P.where };
+    if (n.thumb === 'down' && P.details) n.details = P.details;   // a thumb up or words alone keep only where he was
+    if (n.who === 'steve') kept = sendToMac(n);
     else {
       if (pr && !pr.nid) { pr.nid = uid(); G.save(); }
-      n.who = 'child'; n.owner = pr ? pr.nid : null; n.name = pr ? pr.name || '' : ''; n.pic = pr ? G.partnerId() : null; n.heard = false;
+      n.owner = pr ? pr.nid : null; n.name = pr ? pr.name || '' : ''; n.pic = pr ? G.partnerId() : null; n.heard = n.who === 'grown';
       kept = store.put(n);
       // ask the browser not to clear them when the tablet runs low on room
       if (!MEMORY) try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) { /* not offered */ }
     }
-    kept.then(function () { if (P === p) thanks(); }, function (e) {
+    kept.then(function () { sendGrown(n); if (P === p) thanks(); }, function (e) {
       console.warn('note not saved', e);
       if (P !== p) return;
-      P.busy = false; tell('fbk.fail'); nope(P.send); paint();
+      P.busy = false; P.failed = true; nope(P.send); paint();
     });
   }
   function thanks() {
-    micClose(); buzz(40);
+    buzz(40);
     P.root.classList.add('is-thanks');
     var t = G.el('div', 'fbk-thanks');
     for (var i = 0; i < 14; i++) {
@@ -489,18 +463,12 @@ window.G = window.G || {};
     if (!P) return;
     var p = P; P = null;
     ['keydown', 'keyup', 'keypress'].forEach(function (n) { window.removeEventListener(n, keys, true); });
-    stopPlaying(); p.timers.forEach(function (t) { R.clearTimeout(t); }); R.cancelAnimationFrame(p.raf);
-    if (p.rec && p.rec.state !== 'inactive') { try { p.rec.stop(); } catch (e) { /* stopped already */ } }
-    micClose();
+    stopPlaying(); p.timers.forEach(function (t) { R.clearTimeout(t); });
     p.inert.forEach(function (e) { e.inert = false; });
     p.root.remove();
     G.clock.resume();
   }
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) return;
-    if (P) { P.want = false; P.pid = null; stopRec(); }
-    stopPlaying();
-  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stopPlaying(); });
 
   // ---------- the button ----------
   var button = null;
@@ -508,29 +476,65 @@ window.G = window.G || {};
   function place(screen) {
     if (P) close();       // the game went on by itself: never leave a card over another screen
     stopPlaying();
-    if (!on() || screen === 'try') { if (button) { button.remove(); button = null; } return; }
+    // not on the grown-ups' page: it is full to its corners, and a grown-up has "Skriv til Steve" there
+    if (!on() || screen === 'try' || screen === 'parent') { if (button) { button.remove(); button = null; } return; }
     if (!button) {
-      button = btn('btn btn-round fbk-btn', art('bubble'), 'fbk.open', 'feedback');
+      button = btn('btn btn-round fbk-btn', art('both'), 'fbk.open', 'feedback');
       G.tap(button, open);
       document.getElementById('stage').appendChild(button);
     }
     button.dataset.on = screen;
   }
 
-  // ---------- the grown-ups' page: listen, and delete ----------
+  // ---------- the grown-ups' page: read, and delete ----------
   var side = 'child';    // on the Mac the tab also has 'steve'
   function when(at) {
     try { return new Date(at).toLocaleString(G.LOCALE[G.lang], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
     catch (e) { return new Date(at).toDateString(); }
   }
   function line(text, cls) { var x = G.el('div', 'fbn-text' + (cls ? ' ' + cls : '')); x.textContent = text; return x; }
+  // ----- the details of a thumb down: one readable line, and the rest behind a tap -----
+  function creatureName(id) { var c = G.creatures[id]; return c ? (c.name && typeof c.name === 'object' ? G.tx(c.name) : c.name) : ''; }
+  // a button's own name in the code, in words where it has some
+  function actName(a) {
+    if (G.i18n.has('fbk.a.' + a)) return G.t('fbk.a.' + a);
+    var m = /^(opt|tile)-(\d+)$/.exec(a), id = a.split('-').pop();
+    if (m) return G.t('fbk.a.' + m[1], { n: +m[2] + 1 });
+    return /-next$/.test(a) ? G.t('fbk.a.next') : creatureName(id) || (G.regions[id] ? G.tx(G.regions[id].name) : a);
+  }
+  function answerLine(a) { return [a.given && G.t('fbk.said', { x: a.given }), a.ok ? G.t('fbk.ok') : a.right && G.t('fbk.wasRight', { x: a.right })].filter(Boolean).join(', '); }
+  function eventLine(e) {
+    if (e.what === 'answer') return answerLine(e);
+    return G.t('fbk.e.' + e.what, { x: e.what === 'screen' ? atName(e.name) : e.what === 'tap' ? actName(e.name || '') : e.name || '' });
+  }
+  function howLong(s) { return s < 90 ? G.t('fbk.secs', { n: s }) : G.t('fbk.mins', { n: Math.round(s / 60) }); }
+  var SWITCH = { slips: 'pa.slips', finish: 'pa.finish', ask: 'pa.ask', line_turns: 'pa.line', guardian: 'pa.guardian', tree: 'pa.tree', nature: 'pa.nature', music: 'fbk.a.music', voice: 'pa.voice' };
+  function foldOut(mid, d) {
+    var t = d.task || {}, last = d.last, on = d.on || {}, life = d.life, list = G.el('dl', 'fbn-more');
+    var same = last && (!t.id || last.id === t.id), short = (t.text || t.shown || '').slice(0, 90);
+    var one = [short, same && answerLine(last)].filter(Boolean).join(' · ') || howLong(d.secs || 0);
+    var b = G.el('button', 'fbn-fold', art('fold') + '<span></span>'); b.type = 'button'; b.dataset.act = 'note-more'; b.dataset.sfx = 'none'; b.setAttribute('aria-expanded', 'false');
+    b.querySelector('span').textContent = one;
+    b.setAttribute('aria-label', G.t('fbk.more') + ': ' + one);
+    [['task', [t.text, t.shown !== t.text && t.shown].filter(Boolean).join(' · ')], ['choices', (t.choices || []).join(', ')],
+      ['last', last ? [last.text, answerLine(last)].filter(Boolean).join(' · ') : ''],
+      ['life', life ? creatureName(d.fighter) + ' ' + G.t('fbk.lifeOf', { a: life.mine, b: life.mine_max }) + ', ' + creatureName(d.wild) + ' ' + G.t('fbk.lifeOf', { a: life.wild, b: life.wild_max }) : ''],
+      ['team', (d.team || []).map(creatureName).filter(Boolean).join(', ')], ['secs', howLong(d.secs || 0)],
+      ['events', (d.events || []).map(function (e) { return G.t('fbk.ago', { t: howLong(e.ago || 0), x: eventLine(e) }); }).join('\n')],
+      ['on', Object.keys(SWITCH).filter(function (k) { return on[k]; }).map(function (k) { return G.t(SWITCH[k]); }).join(', ')],
+      ['seen', (d.seen || []).map(actName).join(', ')], ['version', d.version || '']
+    ].forEach(function (r) { if (!r[1]) return; var a = G.el('dt'), c = G.el('dd'); a.textContent = G.t('fbk.d.' + r[0]); c.textContent = r[1]; list.appendChild(a); list.appendChild(c); });
+    list.hidden = true;
+    G.tap(b, function () { list.hidden = !list.hidden; b.classList.toggle('is-open', !list.hidden); b.setAttribute('aria-expanded', String(!list.hidden)); });
+    mid.appendChild(b); mid.appendChild(list);
+  }
   function noteRow(n, steve, rerender) {
     var parts = n.parts || [], r = G.el('div', 'fbn-row' + (!steve && !n.heard ? ' is-new' : '') + (n.done ? ' is-done' : ''));
     r.dataset.note = n.id;
     r.appendChild(n.pic && G.creatures[n.pic] ? G.picture(n.pic, 'fbn-pic') : G.el('div', 'fbn-pic fbn-nopic', G.icon(steve ? 'star' : 'paw')));
     r.appendChild(G.el('div', 'fbn-thumb is-' + (n.thumb === 'up' || n.thumb === 'down' ? n.thumb : 'none'), n.thumb === 'up' || n.thumb === 'down' ? art(n.thumb) : ''));
     var mid = G.el('div', 'fbn-mid'), top = G.el('div', 'fbn-top'), nm = G.el('b'), wh = G.el('span');
-    nm.textContent = steve ? 'Steve' : n.name || G.t('fbk.noName'); wh.textContent = when(n.at) + ' · ' + placeName(n.where);
+    nm.textContent = steve ? 'Steve' : n.who === 'grown' ? G.t('fbk.whoGrown') : n.name || G.t('fbk.noName'); wh.textContent = when(n.at) + ' · ' + placeName(n.where);
     top.appendChild(nm); top.appendChild(wh); mid.appendChild(top);
     function heard() { if (steve || n.heard) return; n.heard = true; store.put(n).catch(function (e) { console.warn(e); }); }
     if (parts.length) {
@@ -539,9 +543,10 @@ window.G = window.G || {};
       G.tap(b, function () { playParts(parts, b, bars, function () { heard(); r.classList.remove('is-new'); }); });
       row.appendChild(b); row.appendChild(bars); row.appendChild(G.el('span', 'fbk-time num', mins(parts.reduce(function (a, p) { return a + (p.ms || 0); }, 0))));
       mid.appendChild(row);
-      if (steve) mid.appendChild(n.words ? line(n.words) : line(G.t(n.words_error ? 'fbk.noWords' : 'fbk.writing'), 'is-wait'));
+      if (n.words) mid.appendChild(line(n.words));   // an old note of Steve's that was written out
     } else heard();      // a thumb or a typed note is seen as soon as it is on the page
     if (n.text) mid.appendChild(line(n.text));
+    if (n.details) foldOut(mid, n.details);
     if (n.done) mid.appendChild(line(G.t('fbk.done') + (n.done.what ? ': ' + n.done.what : ''), 'is-wait'));
     r.appendChild(mid);
     if (!steve) {
@@ -578,35 +583,39 @@ window.G = window.G || {};
       if (!list.isConnected) return;
       if (!a.length) { list.appendChild(G.el('div', 'pa-empty', G.t('fbk.none'))); return; }
       a.forEach(function (n) { list.appendChild(noteRow(n, steve, rerender)); });
-      // his words are being written out: look again in a moment
-      if (steve && a.some(function (n) { return n.parts.length && !n.words && !n.words_error; })) setTimeout(function () { if (list.isConnected && !playing) rerender(); }, 4000);
     }).catch(function (e) { console.warn('notes', e); if (list.isConnected) list.appendChild(G.el('div', 'pa-empty', G.t('fbk.broken'))); });
   }
 
   G.feedback = {
     on: on, place: place, open: open, close: close, tab: tab, forget: forget, placeName: placeName, where: where,
-    // the switch on the Test tab
-    setOn: function (v) { G.settings.feedback = !!v; G.save(); place(G.current()); },
-    entered: function (name, params) { last = { name: name, params: params || null }; },
+    // the switch on the tab Tablet
+    setOn: function (v) { touched = true; G.settings.feedback = !!v; G.save(); place(G.current()); },
+    entered: function (name, params) { last = { name: name, params: params || null }; since = G.clock.now(); if (slot !== G.slot) { slot = G.slot; ring = []; lastAnswer = null; } saw('screen', { name: name }); },
+    answered: answered, details: details,
     // does the grown-ups' page show the tab: the button is on, or there are notes from when it was
     wanted: function () { return on() ? Promise.resolve(true) : store.all().then(function (a) { return a.length > 0; }, function () { return false; }); },
-    // made-up notes for the try link: a recorded game line stands in for a child's voice
+    // made-up notes for the try link: an old spoken one (a recorded game line stands in for the child's voice), one with a thumb
+    // down and what happened, and a typed one
     sample: function () {
       if (!MEMORY || mem.length) return Promise.resolve();
       var dir = 'assets/voice/da/';
       return fetch(dir + 'index.json').then(function (r) { return r.json(); }).then(function (ix) {
-        var lines = Object.keys(ix).filter(function (s) { return s.length > 20 && s.length < 45 && s.indexOf('[en]') !== 0; }).slice(0, 2);
+        var lines = Object.keys(ix).filter(function (s) { return s.length > 20 && s.length < 45 && s.indexOf('[en]') !== 0; }).slice(0, 1);
         return Promise.all(lines.map(function (s) { return fetch(dir + ix[s]).then(function (r) { return r.blob(); }); }));
       }).then(function (blobs) {
         function wave(k) { var a = []; for (var i = 0; i < BARS; i++) a.push(0.15 + 0.7 * Math.abs(Math.sin(i * 0.55 + k) * Math.cos(i * 0.21 + k))); return a; }
         var t = Date.now(), min = 60000;
         mem = [
           { id: 's1', who: 'child', at: t - 9 * min, name: 'Test', pic: 'mosli', thumb: 'up', text: '', heard: false, where: { screen: 'battle', wild: 'crabbi', region: 'bay' }, parts: [{ blob: blobs[0], ms: 2400, bars: wave(1) }] },
-          { id: 's2', who: 'child', at: t - 55 * min, name: 'Test', pic: 'mosli', thumb: 'down', text: '', heard: false, where: { screen: 'map' }, parts: [{ blob: blobs[1], ms: 2600, bars: wave(2.2) }] },
-          { id: 's3', who: 'child', at: t - 26 * 60 * min, name: 'Test', pic: 'mosli', thumb: 'up', text: 'jeg vil have en drage', heard: true, where: { screen: 'camp' }, parts: [] }
+          { id: 's2', who: 'child', at: t - 55 * min, name: 'Test', pic: 'mosli', thumb: 'down', text: '', heard: false, where: { screen: 'battle', wild: 'crabbi', region: 'bay' },
+            details: G.Playlog.details({ screen: 'battle', region: 'bay', wild: 'crabbi', fighter: 'mosli', phase: 'task', grade: 1, secs: 74, team: ['mosli', 'elko'], life: { mine: 12, mine_max: 20, wild: 8, wild_max: 20 },
+              task: { id: 'a', step: 't10', kind: 'choice', text: 'Hvad er 7 + 5?', choices: ['11', '12', '13'], right: '12' }, last: { id: 'a', step: 't10', text: 'Hvad er 7 + 5?', given: '11', right: '12', ok: false },
+              on: { ask: true, music: true, voice: true }, seen: ['home', 'speak', 'opt-0', 'opt-1', 'opt-2', 'idk'],
+              events: [{ ago: 74, what: 'screen', name: 'battle' }, { ago: 31, what: 'answer', given: '9', right: '9', ok: true }, { ago: 9, what: 'tap', name: 'opt-0' }, { ago: 9, what: 'answer', given: '11', right: '12', ok: false }] }) },
+          { id: 's3', who: 'child', at: t - 26 * 60 * min, name: 'Test', pic: 'mosli', thumb: 'up', text: 'jeg vil have en drage', heard: true, where: { screen: 'camp' } }
         ];
       });
     },
-    _state: function () { return P && { phase: P.phase, thumb: P.thumb, parts: P.parts.length, ms: spoken(), steve: P.steve, busy: P.busy }; }
+    _state: function () { return P && { thumb: P.thumb, steve: P.who === 'steve', who: P.who, busy: P.busy, gate: !!P.gate, details: !!P.details }; }
   };
 })();

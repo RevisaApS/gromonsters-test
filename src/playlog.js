@@ -11,8 +11,10 @@
    What is never sent: the question text, the words he spells, anything spoken, any picture or sound, anything typed
    but the name. Rows are built from named fields picked here (fromTask), never by copying a task, and every value in
    `data` must pass slim(): numbers, true/false and short tokens without spaces. Free text reaches a row only in the
-   two grown-up kinds of slice 9 (FREE): `feedback` (data.text, a note from the grown-ups' page, at most 1000
-   characters) and `voice_flag` (data.line, a recorded sentence flagged on voice.html, at most 300).
+   two grown-up kinds of slice 9 (FREE): `feedback` (data.text, a note from the grown-ups' page or one given as "Voksen"
+   on the notes card, at most 1000 characters; the card adds data.thumb, up or down, data.screen and, with a thumb down,
+   data.details: what was on the screen, the task's own words and the answers among it, only the fields named in DETAILS
+   below and never a child's name. A child's note on that card never comes here, see src/feedback.js) and `voice_flag` (data.line, a recorded sentence flagged on voice.html, at most 300).
 
    On only when the page carries window.GROMONSTERS_SYNC = { url, key, version } (publish.py writes it into the published
    page; a plain local run has none and sends nothing). Off with ?fast=1 (the robot players and first-loss.cjs),
@@ -26,7 +28,11 @@
    batches of up to 50, a few seconds after they were made. A batch keeps its exact rows until the server answers, so a
    second try is the same request: a 409 (these ids are there already) can only mean an earlier try landed. A batch is
    kept on the tablet too, so a reload sends it again as it was. No network: nothing is tried until the browser says it
-   is back online. 401, 403 or 404: the key or the table is gone, and this key never sends again on this tablet.
+   is back online. A fault on the server's side, 540 (the project is paused) among them: the same batch is tried again,
+   more and more slowly. 401, 402, 403 or 404: the server turns this game away (a wrong key, no table, or the project is not
+   itself just now). That may be put right again, so nothing is thrown away: the rows wait as they are, new ones join them,
+   nothing more is tried today, and the first visit on a later day tries again. (Before 2026-12-28 the rows were thrown away and
+   the tablet stayed silent for good, marked with OLD_DEAD. That mark is taken off, so such a tablet sends again.)
    When the page is closed or hidden, one batch goes with keepalive. Every entry point swallows its own faults. */
 window.G = window.G || {};
 (function () {
@@ -38,13 +44,14 @@ window.G = window.G || {};
   var MAX_ERRORS = 8;
   var STORE = 'gmtest.playlog';
   var TABLET = 'gmtest.tablet';
-  var DEAD = 'gmtest.playdead';
+  var OLD_DEAD = 'gmtest.playdead';
+  var REST = 'gmtest.playrest';   // turned away: by which key, and on which day
   var ADOPT_MS = 30000;   // a visit's copy with no heartbeat for this long belongs to a visit that is gone
   var BEAT_MS = 5000;
   var TOKEN = /^[A-Za-z0-9_.:+-]{1,40}$/;
   var KINDS = ['open', 'close', 'battle_start', 'answer', 'watch', 'battle_end', 'friend', 'growth', 'step', 'setup', 'error', 'stall', 'feedback', 'voice_flag'];
   // slice 9: the only rows that carry free text, each in one named field, written by a grown-up: a note from the
-  // grown-ups' page ("Skriv til Steve") and a voice line flagged on voice.html. Everything else still goes through slim().
+  // grown-ups' page ("Skriv til Steve") or a note given as a grown-up on the notes card (src/feedback.js), and a voice line flagged on voice.html. Everything else still goes through slim().
   var FREE = { feedback: { field: 'text', max: 1000 }, voice_flag: { field: 'line', max: 300 } };
   var TOPICS = ['tal', 'ord', 'logik', 'engelsk', 'natur', 'hjerte'];
   var HEART = ['feel', 'help', 'breathe', 'grit', 'team'];
@@ -102,6 +109,31 @@ window.G = window.G || {};
       .replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     return Array.from(s).slice(0, max).join('').trim();
   }
+  // What happened on the screen, for a note with a thumb down (src/feedback.js). Every field there is stands here by name;
+  // anything else is dropped. 't': one short word of the game's own code. 'n': a number. 'b': true or false. A number: the
+  // game's own words, at most that long. [what, most]: a list.
+  var DETAILS = {
+    version: 't', screen: 't', scene: 't', region: 't', wild: 't', fighter: 't', phase: 't', mode: 't', grade: 'n', power: 'n', secs: 'n',
+    team: ['t', 6], seen: ['t', 40],
+    task: { id: 120, step: 't', kind: 't', text: 200, shown: 300, choices: [40, 12], right: 80 },
+    last: { id: 120, step: 't', text: 200, given: 80, right: 80, ok: 'b' },
+    life: { mine: 'n', mine_max: 'n', wild: 'n', wild_max: 'n', streak: 'n', first_try: 'n', tasks: 'n' },
+    on: { slips: 'b', finish: 'b', ask: 'b', line_turns: 'b', guardian: 'b', tree: 'b', nature: 'b', music: 'b', voice: 'b', still: 'b' },
+    events: [{ ago: 'n', what: 't', name: 60, given: 80, right: 80, ok: 'b' }, 15]
+  };
+  function pick(v, as) {
+    if (v == null) return undefined;
+    if (as === 't') return typeof v === 'string' && /^[A-Za-z0-9_.:+-]{1,60}$/.test(v) ? v : undefined;
+    if (as === 'n') return typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : undefined;
+    if (as === 'b') return typeof v === 'boolean' ? v : undefined;
+    if (typeof as === 'number') return typeof v === 'string' ? cleanText(v, as) || undefined : undefined;
+    if (Array.isArray(as)) return Array.isArray(v) ? v.slice(0, as[1]).map(function (x) { return pick(x, as[0]); }).filter(function (x) { return x !== undefined; }) : undefined;
+    if (typeof v !== 'object') return undefined;
+    var out = {};
+    Object.keys(as).forEach(function (k) { var x = pick(v[k], as[k]); if (x !== undefined) out[k] = x; });
+    return out;
+  }
+  function details(v) { return pick(v, DETAILS); }
   function oneOf(v, list) { return list.indexOf(v) >= 0 ? v : undefined; }
   function stepId(v) { return typeof v === 'string' && /^[a-z]{1,2}\d{1,3}$|^h[ABC]$/.test(v) ? v : undefined; }
   function uiKind(v) { return typeof v === 'string' && /^[a-z]{2,12}$/.test(v) ? v : undefined; }
@@ -153,7 +185,11 @@ window.G = window.G || {};
     var tablet = get(TABLET);
     if (!tablet || !TOKEN.test(tablet)) { tablet = uuid(); set(TABLET, tablet); }
     var visit = uuid().slice(0, 13), mine = STORE + '.' + visit;
-    var dead = get(DEAD) === keyMark;
+    del(OLD_DEAD);
+    var refused = get(REST);
+    function today() { var d = new Date(now()); return keyMark + ':' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+    // turned away today: nothing is tried before tomorrow. It lifts by itself, also in a page left open over night
+    function resting() { return !!refused && refused === today(); }
     // batches: fixed batches waiting to go, the first one on its way. A batch never changes once made, and never mixes
     // rows of two visits, so a second try is the very same request and a 409 can only mean an earlier try landed.
     // queue: this visit's rows not yet in a batch. unsaved: rows made since the last save (see saveNow).
@@ -169,7 +205,6 @@ window.G = window.G || {};
     }
     function chunks(rows) { var out = []; for (var i = 0; i < rows.length; i += BATCH) out.push(rows.slice(i, i + BATCH)); return out; }
     function adopt() {
-      if (dead) return 0;
       var n = 0;
       storeKeys().forEach(function (k) {
         var kept = null;
@@ -213,7 +248,7 @@ window.G = window.G || {};
       if (okw) unsaved = [];
     }
     function save() { if (!saveTimer) saveTimer = T(saveNow, 1000); }
-    function later(ms) { if (env.auto === false || timer || dead) return; timer = T(function () { timer = null; flush(); }, ms); }
+    function later(ms) { if (env.auto === false || timer || resting()) return; timer = T(function () { timer = null; flush(); }, ms); }
 
     function post(rows, keepalive) {
       var body = JSON.stringify(rows), req;
@@ -227,20 +262,20 @@ window.G = window.G || {};
       } catch (e) { req = Promise.reject(e); }
       return req.then(function (r) {
         if (r.ok || r.status === 409) return 'done';
-        if (r.status === 401 || r.status === 403 || r.status === 404) return 'dead';
+        if (r.status === 401 || r.status === 402 || r.status === 403 || r.status === 404) return 'refused';
         return r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429 ? 'drop' : 'retry';
       }, function () { return 'retry'; });
     }
-    function wipe() { queue = []; batches = []; unsaved = []; CT(timer); timer = null; del(mine); stored = false; storeKeys().forEach(del); }
-    function goDead() { dead = true; wipe(); set(DEAD, keyMark); }
+    function wipe() { queue = []; batches = []; unsaved = []; CT(timer); timer = null; del(mine); stored = false; storeKeys().forEach(del); refused = null; del(REST); }
+    function goRest() { refused = today(); set(REST, refused); CT(timer); timer = null; saveNow(); }
     function first() { if (!batches.length && queue.length) { batches.push(queue.splice(0, BATCH)); saveNow(); } return batches[0] || null; }
 
-    // One batch at a time. Resolves with what happened: 'done', 'retry', 'dead', 'drop', or 'idle' / 'off' / 'offline'.
+    // One batch at a time. Resolves with what happened: 'done', 'retry', 'refused', 'drop', or 'idle' / 'off' / 'offline' / 'rest'.
     function flush() {
       try {
         CT(timer); timer = null;
-        if (dead) return Promise.resolve('dead');
         if (!allowed()) { wipe(); return Promise.resolve('off'); }
+        if (resting()) return Promise.resolve('rest');
         if (sending) return Promise.resolve('busy');
         if (stored && get(mine) === null) saveNow(); // taken over by another tab: forget what it took
         var batch = first();
@@ -249,9 +284,10 @@ window.G = window.G || {};
         sending = true;
         return post(batch, false).then(function (res) {
           sending = false;
-          if (res === 'dead') { goDead(); return res; }
+          if (res === 'refused') { goRest(); return res; }
           if (res === 'retry') { retryMs = Math.min(60000, retryMs ? retryMs * 2 : 15000); later(retryMs); saveNow(); return res; }
           if (batches[0] === batch) batches.shift();
+          if (refused) { refused = null; del(REST); }
           retryMs = 0; saveNow();
           if (batches.length || queue.length) later(1500);
           return res;
@@ -263,14 +299,16 @@ window.G = window.G || {};
     // time already played (the close row when one player hands over to another).
     function log(kind, data, as) {
       try {
-        if (dead || !allowed() || KINDS.indexOf(kind) < 0) return null;
+        if (!allowed() || KINDS.indexOf(kind) < 0) return null;
         var d = slim(data || {}) || {};
         var free = FREE[kind];
         if (free) {
           var tx = cleanText(data && data[free.field], free.max);
-          if (!tx) return null; // an empty note is not sent
-          d[free.field] = tx;
+          if (!tx && !(kind === 'feedback' && (d.thumb === 'up' || d.thumb === 'down'))) return null; // an empty note is not sent; a thumb alone is one
+          if (tx) d[free.field] = tx;
         }
+        delete d.details;
+        if (kind === 'feedback' && d.thumb === 'down' && data.details) d.details = details(data.details);
         d.tablet = tablet; d.visit = visit; d.ms = Math.round(perf());
         var p = cleanName(as != null ? as : who()) || '-';
         var row = { id: uuid(), player: p, kind: kind, happened_at: new Date(now()).toISOString(), game_version: version, test: test, data: d };
@@ -293,14 +331,14 @@ window.G = window.G || {};
     // It stays on the tablet, so whichever copy lands second gets a 409 and nothing doubles.
     function close() {
       try {
-        if (dead || !allowed()) return;
+        if (!allowed()) return;
         var batch = first();
         saveNow();
         // a tab only hidden lives on and hears the answer: the batch is done then. A page really gone never hears it,
         // so a later visit sends the batch again and gets a 409 (one console line, nothing doubled).
-        if (batch && online()) post(batch, true).then(function (res) {
+        if (batch && online() && !resting()) post(batch, true).then(function (res) {
           if (batches[0] !== batch || sending) return;
-          if (res === 'dead') goDead();
+          if (res === 'refused') goRest();
           else if (res === 'done' || res === 'drop') { batches.shift(); saveNow(); if (batches.length || queue.length) later(1500); }
         });
       } catch (e) { /* the log never breaks the game */ }
@@ -310,14 +348,13 @@ window.G = window.G || {};
     }
     // the heartbeat: a visit that still lives keeps its copy fresh, so no other tab takes it over
     function beat() { try { if (stored && !saveTimer) saveNow(); adopt(); } catch (e) { /* ignore */ } }
-    if (dead) wipe();
-    else if (allowed()) adopt();
+    if (allowed()) adopt();
     return {
       on: true, log: log, flush: flush, close: close, setOn: setOn,
       answer: function (task, info) { return withTask('answer', task, info); },
       watch: function (task, info) { return withTask('watch', task, info); },
       beat: beat, adopt: adopt,
-      state: function () { return { on: true, dead: dead, test: test, queued: queue.length, pending: batches.length ? batches[0].length : 0, waiting: total(), batches: batches.length, tablet: tablet, visit: visit }; },
+      state: function () { return { on: true, rest: resting(), test: test, queued: queue.length, pending: batches.length ? batches[0].length : 0, waiting: total(), batches: batches.length, tablet: tablet, visit: visit }; },
       _error: function (d) { if (errors++ >= MAX_ERRORS) return null; return log('error', d); }
     };
   }
@@ -331,7 +368,7 @@ window.G = window.G || {};
     if (q.get('nolog') !== '1' || !settings) return false;
     try {
       var keys = [];
-      for (var i = 0; storage && i < storage.length; i++) { var k = storage.key(i); if (k && k.indexOf(STORE + '.') === 0) keys.push(k); }
+      for (var i = 0; storage && i < storage.length; i++) { var k = storage.key(i); if (k && (k.indexOf(STORE + '.') === 0 || k === REST)) keys.push(k); }
       keys.forEach(function (k) { storage.removeItem(k); });
     } catch (e) { /* storage blocked: nothing waits there either */ }
     if (settings.playData === false) return false;
@@ -340,7 +377,7 @@ window.G = window.G || {};
     return true;
   }
 
-  G.Playlog = { create: create, nologSettle: nologSettle, cleanName: cleanName, cleanText: cleanText, FREE: FREE, slim: slim, fromTask: fromTask, KINDS: KINDS, MAX_QUEUE: MAX_QUEUE, BATCH: BATCH };
+  G.Playlog = { create: create, nologSettle: nologSettle, cleanName: cleanName, cleanText: cleanText, FREE: FREE, slim: slim, details: details, DETAILS: DETAILS, fromTask: fromTask, KINDS: KINDS, MAX_QUEUE: MAX_QUEUE, BATCH: BATCH };
   if (typeof module !== 'undefined' && module.exports) { module.exports = G.Playlog; return; }
 
   // ---------------- in the page ----------------

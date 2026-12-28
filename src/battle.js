@@ -394,6 +394,8 @@ window.G = window.G || {};
     var LOG = { battle: Math.random().toString(36).slice(2, 10), t0: G.nowMs() };
     function plog(kind, d) { try { if (G.playlog && G.playlog.on) G.playlog.log(kind, Object.assign({ battle: LOG.battle }, d)); } catch (e) { /* ignore */ } }
     function plogTask(kind, task, d) { try { if (G.playlog && G.playlog.on) G.playlog[kind](task, Object.assign({ battle: LOG.battle }, d)); } catch (e) { /* ignore */ } }
+    // what he answered and what was right, for a note with a thumb down (src/feedback.js keeps the last few, in memory only)
+    function noteAnswer(task, inp, res) { try { if (G.feedback && G.feedback.answered) G.feedback.answered(task, inp.kind === 'answer' ? inp.value : null, res && res.solution != null ? res.solution : S.solution, !!(res && res.ok)); } catch (e) { /* never stops the battle */ } }
     function secsSince(t) { return Math.round((G.nowMs() - t) / 100) / 10; }
     // where he stands in a topic now (the step id), to log a step up or down
     function stepNow(power) { try { var sm = brain && brain.summary ? brain.summary() : null; return sm && sm[power] ? sm[power].stepId : null; } catch (e) { return null; } }
@@ -1489,6 +1491,7 @@ window.G = window.G || {};
       // he answered before the voice got to the question: it is no longer read out
       unsay(task.say || task.prompt);
       var res = inp.kind === 'answer' ? check(task, inp.value) : null;
+      noteAnswer(task, inp, res);
       // one row per task he answers: right on the first try, or shown how (a miss or "?")
       // a question he has had in this battle already (brain.fill, repeat) is marked again and is never a first try
       plogTask('answer', task, { first_try: !!(res && res.ok) && !task.again, shown: !(res && res.ok), idk: inp.kind !== 'answer', secs: secs, answer_ms: answerMs, by_heart: task.bhCheck ? true : undefined, super: superTry, hinted: hinted || undefined, again: task.again ? true : undefined });
@@ -1830,16 +1833,26 @@ window.G = window.G || {};
       return null;
     }
     function sentence(s) { s = String(s || ''); return /[.!?]$/.test(s) ? s : s + '.'; }
-    /* Din tur til at spørge (2026-12-28), off until a grown-up turns it on (settings.ask, or ?try=ask). On every third of its
-       turns he makes its sum from two number cards (src/ask.js). It answers, and he says if it is right. Caught in a
+    /* Din tur til at spørge (2026-12-28), on from the start, after his first two wins (G.isOn and G.askReady in core.js; ?try=ask shows it at once),
+       and only with a kind of sum he knows: shown and got right himself, or easier than what he can (G.Ask.known). Once in a battle, on its first turn or its fourth or seventh, he makes its sum from two number cards (src/ask.js). It answers, and he says if it is right. Caught in a
        mistake its hit is stopped; a right answer he calls right makes it half. A poor call: the steps, and the plain hit.
        His level never moves by it: he chose the sum himself. */
     function askNow() {
+      if (S.asked && o.ask !== 'always') return false;   // once in a battle: it is a treat, and it takes its time
       if (!o.ask || !G.Ask || mode === 'intro' || topics().indexOf('tal') < 0 || !(o.ask === 'always' || S.turnsW % 3 === 1)) return false;
-      try { return !(brain && brain.needsShow && brain.needsShow()); } catch (e) { return false; }   // its first turn may have a step to show him first
+      try {
+        if (brain && brain.needsShow && brain.needsShow()) return false;   // its first turn may have a step to show him first
+        if (o.ask === 'always') S.askKind = G.Ask.kindOf(o.askKind);
+        else {
+          // the steps under his starting step, for a child who started in class 1 or later
+          var st = brain.toJSON(), from = st.pg && st.pg.tal != null ? st.pg.tal : st.grade, ids = G.Content.tal.steps.map(function (s) { return s.id; });
+          S.askKind = G.Ask.known(st, from > 0 ? ids.slice(0, ids.indexOf(G.Brain.create(null, { grade: from, lang: 'da' }).summary().tal.stepId)) : null);
+        }
+        return S.askKind >= 0;
+      } catch (e) { console.error('askNow', e); return false; }
     }
     async function askSum() {
-      var A = G.Ask, kind = A.kindOf(o.askKind), k = A.KINDS[kind], asked = S.asked = S.asked || [], got = [];
+      var A = G.Ask, kind = S.askKind, k = A.KINDS[kind], asked = S.asked = S.asked || [], got = [];
       var list = A.cards(kind, Math.random, asked), box = el('div', 'ak', null, taskHost), sum = el('div', 'ak-sum', null, box), tray = el('div', 'ak-tray', null, box);
       function face(n) { return '<b class="num">' + n + '</b>' + (k.dots ? '<span>' + new Array(n + 1).join('<i></i>') + '</span>' : ''); }
       var slots = [0, 1].map(function (i) {
@@ -1917,7 +1930,7 @@ window.G = window.G || {};
       S.ui.show(sol); S.ui.el.classList.add('is-right');
       await w(900);
       await wildStrike(good, own && off && good);   // he fooled it with his own sum: the shield stops its hit
-      S.records.push({ power: task.power, step: task.step, ok: good, firstTry: false, helped: false, stretch: true, kind: own ? 'ask' : 'slip', wrong: off });
+      S.records.push({ power: task.power, step: task.step, ok: good, firstTry: false, helped: false, stretch: true, kind: own ? 'ask' : 'slip', wrong: off, needs: own ? G.Ask.NEEDS[S.askKind] : undefined });
       S.slip = null; S.lastThink = null;
       R.classList.remove('is-wildturn');
       S.watch = null; S.watchSay = null;
@@ -2260,6 +2273,7 @@ window.G = window.G || {};
           var inp = await waitInput();
           if (S.dead) throw DEAD;
           var res = inp.kind === 'answer' ? check(task, inp.value) : null;
+          noteAnswer(task, inp, res);
           if (task.ui === 'breathe' || (res && res.ok)) { firstOk = first; break; }
           first = false;
           if (res && res.solution != null) S.solution = res.solution;
@@ -2620,6 +2634,7 @@ window.G = window.G || {};
           lastHit: S.lastHit ? { kind: S.lastHit.kind, t0: S.lastHit.t0, build: S.lastHit.build, impact: S.lastHit.impact, settle: S.lastHit.settle, end: S.lastHit.end } : null,
           // a guess-then-test or an arrow walk is playing (Natur og teknik): his answer is in, it is handed in after
           testing: !!(S.ui && S.ui.el && S.ui.el.classList.contains('is-testing')),
+          solution: S.task && S.solution != null ? JSON.parse(JSON.stringify(S.solution)) : null,
           task: S.task ? JSON.parse(JSON.stringify(S.task)) : null // read-only copy, so a test can work out where a finger should go
         };
       },

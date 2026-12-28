@@ -275,39 +275,6 @@ button.vp-stone { cursor: pointer; } .vp-stone.is-in { animation: vp-drop .32s e
 .mg-word:not(:disabled):active { transform: translateY(4px); } .mg-word.is-no { cursor: default; animation: wobble .4s; opacity: .45; background: #cfc4ae; } .mg-word.is-used { visibility: hidden; }
 .still .mg-word, .still .mg-gap, .still .mg-pic .pic { animation: none !important; }
 
-/* "Den heldige pose" (src/screens/chance.js): sacks with friends inside, and the columns that grow when the sacks race */
-.gs-open + .gs-open + .gs-open + .gs-open + .gs-open { left: 522px; }
-.gs-open.is-fifth { background: radial-gradient(circle at 50% 34%, #ffd9b8, #ff9f5a 72%); box-shadow: 0 6px 0 #a9511a, 0 12px 20px rgba(0, 0, 0, .4); }
-.ch-ico { width: 84px; height: 84px; background: url(../assets/play/sack.webp) center / contain no-repeat; }
-.cn-bg { background: url(../assets/play/vippe-bg.webp) center bottom / cover no-repeat; }
-.screen-chance .gs-stars { left: 112px; right: auto; top: 30px; bottom: auto; gap: 4px; padding: 7px 14px; border-radius: 40px; background: rgba(24, 28, 58, .82); } .screen-chance .gs-stars i, .screen-chance .gs-stars .ico { width: 42px; height: 42px; }
-.cn-sign { position: absolute; left: 50%; top: 18px; width: 290px; height: 176px; margin-left: -145px; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 16px; border-radius: 34px; background: linear-gradient(180deg, #fffdf6, #f6e6c4); border: 6px solid var(--ink); box-shadow: 0 8px 0 #8d6a3a, 0 14px 20px rgba(0, 0, 0, .35); cursor: pointer; }
-.cn-sign.is-gone { display: none; }
-.cn-who, .cn-who .pic { width: 150px; height: 150px; } .cn-sign .ico { width: 52px; height: 52px; color: var(--ink); }
-.cn-box { position: absolute; left: 0; right: 0; top: 0; bottom: 10px; display: flex; justify-content: center; gap: 40px; --s: 560px; } .cn-box.is-3 { gap: 0; --s: 420px; }
-.cn-lane { position: relative; width: var(--s); height: 100%; }
-.cn-sack { position: absolute; left: 0; bottom: 0; width: var(--s); height: var(--s); border: 0; padding: 0; background: url(../assets/play/sack.webp) center / contain no-repeat; cursor: pointer; transform-origin: 50% 90%; transition: transform .45s var(--spring); }
-.cn-sack:not(:disabled):active { transform: scale(.97); }
-.cn-patch { position: absolute; left: 23.500%; top: 42%; width: 54%; height: 41%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 1%; }
-.cn-one { display: block; border-radius: 50%; box-sizing: border-box; } .cn-one .pic { width: 100%; height: 100%; }
-.cn-patch .cn-one { aspect-ratio: 1; } .has-2 .cn-one { width: 36%; } .has-3 .cn-one { width: 32%; } .has-4 .cn-one { width: 24%; }
-.is-help .cn-patch .is-hit { background: rgba(255, 211, 77, .75); box-shadow: 0 0 0 3px #d98e04; }
-.cn-patch .pic { transform: scale(1.16); }
-.cn-sack.is-no { animation: wobble .4s; opacity: .6; cursor: default; }
-.is-race .cn-sack { transform: scale(.56); } .is-race .cn-sack.is-pull { animation: cn-pull .34s; }
-.cn-col { position: absolute; left: 50%; bottom: 330px; width: 92px; margin-left: -46px; height: 340px; display: flex; flex-direction: column-reverse; border-radius: 22px; opacity: 0; } .is-3 .cn-col { bottom: 254px; }
-.is-race .cn-col { opacity: 1; background: repeating-linear-gradient(0deg, rgba(20, 30, 60, .5) 0 65px, rgba(255, 255, 255, .5) 65px 68px); box-shadow: 0 0 0 5px var(--ink); overflow: hidden; }
-.cn-col .cn-one { width: 92px; height: 68px; flex: none; border-radius: 0; background: #ffd34d; border-top: 3px solid #b87a08; animation: cn-in .3s var(--spring); } .cn-col .cn-one .pic { width: 74px; height: 74px; margin: -4px auto 0; }
-.is-best::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 14px; height: 76px; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 211, 77, .95) 45%, rgba(255, 211, 77, 0) 72%); }
-.is-long .cn-col { background: repeating-linear-gradient(0deg, rgba(20, 30, 60, .5) 0 32px, rgba(255, 255, 255, .5) 32px 34px); } .cn-box.is-long .cn-col .cn-one { height: 34px; border-top-width: 2px; } .cn-box.is-long .cn-col .cn-one .pic { width: 36px; height: 36px; margin: -3px auto 0; }
-.is-top .cn-col { box-shadow: 0 0 0 5px var(--ink), 0 0 0 12px #ffd34d; }
-.cn-sack .is-out { position: absolute; left: 50%; top: 4%; width: 26%; height: 26%; margin-left: -13%; animation: cn-out .6s ease-in forwards; }
-.gs-done .cn-box { display: none; }
-@keyframes cn-pull { 0%, 100% { transform: scale(.56); } 40% { transform: scale(.6, .5); } }
-@keyframes cn-in { from { transform: translateY(60px) scale(.5); } }
-@keyframes cn-out { 0% { transform: translate(0, 40%) scale(.6); } 35% { transform: translate(60%, -70%); } 100% { transform: translate(170%, 60%) rotate(80deg); opacity: 0; } }
-.still .cn-sack, .still .cn-one { animation: none !important; transition: none; } .still .is-out { opacity: 0; }
-
 /* The camp's play place: the small games, one round button each */
 .play-place { position: absolute; left: 330px; top: 190px; width: 620px; z-index: 31; padding: 34px 26px; display: flex; flex-wrap: wrap; justify-content: center; gap: 26px 30px; }
 .play-place > span { position: relative; width: 112px; height: 116px; }

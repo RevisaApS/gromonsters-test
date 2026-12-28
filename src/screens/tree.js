@@ -13,7 +13,8 @@ window.G = window.G || {};
   var ROWS = ['bay', 'forest', 'volcano', 'snow', 'swamp', 'cave', 'sky'], KINDS = 4;   // the picture sheet: a row for each region
   var W = 75, H = 94.5, PEG = 4;
   // where the pegs sit in the painting (stage px), the best places first. All of them are in the tree itself, and clear of
-  // plates, buttons and every GroMonster, also one that has walked to the far end of its room (test/tree-things.cjs).
+  // plates and buttons. A GroMonster that hops reaches into the place of the thing above it, and so do the flies round the
+  // boar, so the things hang in front of the GroMonsters and their place takes the tap (test/tree-things.cjs).
   // Never more than these: a full tree folds its older things together (fold)
   var HOOKS = [[566, 56], [868, 96], [262, 572], [330, 500], [940, 500], [592, 214], [1018, 108], [676, 30], [244, 118], [684, 214], [1030, 430], [250, 440], [424, 70], [800, 40]];
   // a skill that has got a new id in the learning system: 'topic/old step': 'topic/new step'. Empty so far. The thing that
@@ -23,7 +24,7 @@ window.G = window.G || {};
   var PROBE = { build: [], fill: -1, choice: -1, spell: '', breathe: false, secret: '', match: -1, beats: -1, give: -1, shapes: [], test: -1, strings: -1, steps: [], place: -1 };
   var learnedIn = {};   // topic/step -> the region of the battle that proved it, until it hangs
 
-  function on() { return !!(G.treeOn && G.screensNew && G.profile && G.brain && G.brain.progress); }
+  function on() { return !!(G.isOn('tree') && G.screensNew && G.profile && G.brain && G.brain.progress); }
   function still() { return G.isStill() || G.fast; }
   function list(p) { return Array.isArray(p.treeThings) ? p.treeThings.filter(function (t) { return t && typeof t.id === 'string'; }) : []; }
   function parse(id) { var m = /^skill-([a-z]+)-([a-z]+)-(.+)$/.exec(id); if (!m) return null;
@@ -103,7 +104,7 @@ window.G = window.G || {};
   function hang(root, visit) {
     if (!on()) return null;
     var p = G.profile, calm = still(), layer = G.el('div', 'tree-layer'), timers = [], off = false, spots = [], card = null, told = {};   // told: what he has answered on this visit, thing id -> its task
-    layer.setAttribute('aria-hidden', 'true'); root.insertBefore(layer, visit.padLayer);
+    layer.setAttribute('aria-hidden', 'true'); root.insertBefore(layer, visit.padLayer.nextSibling);
     function later(f, ms) { timers.push(setTimeout(function () { if (!off) f(); }, ms)); }
     // the newest on each peg is the one he sees. More behind it: a small bead sits on the thread. coming: those that are on
     // their way; the one they will cover stays until they are there
@@ -162,8 +163,7 @@ window.G = window.G || {};
             { duration: 900, delay: Math.min(spots.indexOf(sp), 13) * 70, easing: 'ease-out', fill: 'backwards' });
         } else {
           var dx = 640 - sp.x, dy = 330 - sp.y;
-          sp.el.classList.add('is-coming'); layer.classList.add('is-front');   // it comes past the GroMonsters, not behind them
-          later(function () { if (k === added.length - 1) layer.classList.remove('is-front'); }, k * 700 + 1900);
+          sp.el.classList.add('is-coming');
           move(e, [{ opacity: 0, transform: 'translate(' + dx + 'px,' + (dy + 90) + 'px) scale(.7)', easing: 'ease-out' },
             { opacity: 1, transform: 'translate(' + dx + 'px,' + dy + 'px) scale(1.9) rotate(-5deg)', offset: 0.26, easing: 'ease-in-out' }, { opacity: 1, transform: 'translate(' + dx + 'px,' + (dy - 8) + 'px) scale(1.9) rotate(5deg)', offset: 0.5, easing: 'cubic-bezier(.5,0,.3,1)' },
             { opacity: 1, transform: 'none', offset: 0.82, easing: 'ease-out' }, { opacity: 1, transform: 'rotate(8deg)', offset: 0.89 }, { opacity: 1, transform: 'rotate(-4deg)', offset: 0.95 }, { opacity: 1, transform: 'none' }],
@@ -198,19 +198,13 @@ window.G = window.G || {};
       spots.forEach(function (sp) { var d = Math.hypot(sp.x - x, sp.y + 42 - y); if (d < near) { near = d; best = sp; } });
       return best && { sp: best, on: Math.abs(best.x - x) <= 34 && y >= best.y - 6 && y <= best.y + 92 };
     }
-    // is the finger on the GroMonster itself, where it stands now?
-    function onBody(pad, ev) {
-      var h = pad.querySelector('.pad-host'), r = h && h.children.length && h.getBoundingClientRect(); if (!r) return false;
-      var u = (ev.clientX - r.left) / r.width - 0.5, v = (ev.clientY - r.top) / r.height - 0.52;
-      return u * u / 0.145 + v * v / 0.116 < 1;
-    }
-    // a GroMonster's room is bigger than it is: a thing gets the tap there only when the finger is right on it, and never
-    // from the GroMonster itself. Every other button keeps its taps
+    // a GroMonster's room is bigger than it is: a thing gets the tap there only when the finger is right on it. It hangs in
+    // front, so that holds where a GroMonster reaches behind it too. Every other button keeps its taps
     function tapped(ev) {
       if (busy() || visit.treeBusy) return;
       var el = ev.target.closest && ev.target.closest('button,[data-act],.panel'), pad = el && el.classList.contains('pad-slot') ? el : null;
       if (el && !pad) return;
-      var hit = at(ev); if (!hit || pad && (!hit.on || onBody(pad, ev))) return;
+      var hit = at(ev); if (!hit || pad && !hit.on) return;
       ev.stopPropagation(); ev.preventDefault();
       open(hit.sp);
     }

@@ -1,7 +1,6 @@
 /* "What I can now": the small things that hang in the tree house (src/screens/tree.js) */
-.tree-layer { position: absolute; inset: 0; pointer-events: none; }
-/* only while something new floats in */
-.tree-layer.is-front { z-index: 5; }
+/* in front of the GroMonsters in their rooms (their layer 1), behind every card */
+.tree-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .tt-spot { position: absolute; width: 75px; height: 94.5px; transform-origin: 50% 4px; }
 .tt-spot.is-coming { z-index: 2; }
 .tt { position: absolute; inset: 0; display: block; transform-origin: 50% 4px; background: url(../assets/tree/things-day.webp) 0 0 / 300px 661.5px no-repeat; }

@@ -103,8 +103,8 @@
 .gu .go-sum{background:var(--card);border:1px solid var(--ln);color:var(--dim)}.gu .go-sum b{color:var(--fg)}
 .gu .go-sum.is-passed{border:2px solid var(--ok)}
 .gu .go-list{background:var(--card);border:1px solid var(--ln)}
-.gu .go-row{grid-template-columns:300px 1fr 150px;border-color:var(--ln)}
-.gu .go-text{color:var(--fg);font-size:18px}.gu .go-must{color:var(--hard)}.gu .go-src,.gu .go-foot{color:var(--dim)}
+.gu .go-row{grid-template-columns:300px 1fr;border-color:var(--ln)}
+.gu .go-text{color:var(--fg);font-size:18px}.gu .go-must{color:var(--hard)}.gu .go-foot{color:var(--dim);justify-content:flex-end}
 .gu .go-skills{gap:8px}
 .gu .go-skill,.gu .go-key i,.gu-over .go-skill{background:var(--soft2);border:2px solid var(--ln);color:var(--fg)}
 .gu .go-list .go-skill{min-height:44px;cursor:pointer;font-weight:700}
@@ -112,8 +112,24 @@
 .gu .is-st-close,.gu-over .is-st-close{background:var(--nowb)!important;border-color:#7fbfe8!important;color:var(--now)!important}
 .gu .is-st-hard,.gu-over .is-st-hard{background:var(--hardb)!important;border-color:#eab468!important;color:var(--hard)!important}
 .gu .go-skill.is-focus{box-shadow:0 0 0 2px var(--fg)}
-/* tablet: sound, players, a note, test */
-.gu .set-row{background:var(--card);border:1px solid var(--ln)}
+/* tablet: sound, players, a note, test. is-rest: a switch this copy of the game can not use */
+.gu .set-row.is-rest .seg{opacity:.55}
+.gu .set-row.is-rest .seg-btn{cursor:default}
+/* small groups of name and switch; the explanations are behind the "i" */
+.gu .set-cols{grid-template-columns:1fr 1fr;gap:14px}
+.gu .set-col{gap:14px}
+.set-group{padding-bottom:4px}.set-group .gu-title{margin-bottom:2px}
+.set-group .set-row.is-line{padding:5px 0;min-height:62px;background:none;border:0;border-top:1px solid var(--ln);border-radius:0;grid-template-columns:auto 1fr}
+.set-group .set-row > :last-child{justify-self:end}
+.set-group .seg{flex-wrap:nowrap}
+.set-group .set-range{width:170px;height:48px}.set-group .set-music .set-range{width:130px;flex:none}
+.gu .set-offline{font-size:17px;font-weight:800;color:var(--fg)}
+/* the small "i" beside the tabs, and its card */
+.gu-i{width:52px;height:52px;flex:none;margin-left:auto;border-radius:50%;border:2px solid var(--ln);background:#fff;color:var(--now);cursor:pointer;display:grid;place-items:center;padding:0}
+.gu-i b{font-family:var(--display);font-weight:700;font-size:27px;line-height:1}
+.gu-pop.is-info{width:680px}
+.gu-info{margin:0;display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:12px 20px;font-size:18px;line-height:1.3}
+.gu-info dt{font-weight:800;color:var(--fg)}.gu-info dd{margin:0;color:var(--dim)}
 .gu .set-label,.gu .fb-head{color:var(--fg);text-shadow:none;-webkit-text-stroke:0}
 .gu .set-note,.gu .fb-count,.gu .test-note{color:var(--dim)}
 .gu .set-range{accent-color:#3f7ff0}

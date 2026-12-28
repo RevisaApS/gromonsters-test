@@ -11,7 +11,7 @@ window.G = window.G || {};
       'pa.fixed': 'Fejl der senere blev rettet', 'pa.waiting': 'Fejl der skal øves igen', 'pa.none': 'Ingen svar endnu', 'pa.few': 'For få svar endnu', 'pa.moments': 'Hjerteøjeblikke',
       'pa.t.feel': 'Følelser', 'pa.t.help': 'At hjælpe', 'pa.t.breathe': 'Falde til ro', 'pa.t.grit': 'Ikke give op', 'pa.t.team': 'Samarbejde',
       'pa.today': 'Spilletid i dag', 'pa.week': 'De sidste 7 dage', 'pa.battles': 'Kampe', 'pa.sparks': 'Gnister', 'pa.min': '{n} min',
-      'pa.lang': 'Sprog', 'pa.name': 'Navn', 'pa.grade': 'Klasse', 'pa.voice': 'Stemme', 'pa.music': 'Musik', 'pa.sfx': 'Lyde', 'pa.nature': 'Naturlyde', 'pa.still': 'Mindre bevægelse', 'pa.finish': 'Gør den færdig', 'pa.finishNote': 'Modstanderen forklarer og stopper før svaret. Barnet finder det.', 'pa.ask': 'Din tur til at spørge', 'pa.askNote': 'Barnet laver en opgave til modstanderen og siger, om svaret er rigtigt.', 'pa.slips': 'Fang fejlen', 'pa.slipsNote': 'Modstanderen svarer nogle gange forkert. Barnet siger, om svaret er rigtigt.',
+      'pa.lang': 'Sprog', 'pa.name': 'Navn', 'pa.grade': 'Klasse', 'pa.voice': 'Stemme', 'pa.music': 'Musik', 'pa.sfx': 'Lyde', 'pa.nature': 'Naturlyde', 'pa.still': 'Mindre bevægelse', 'pa.finish': 'Gør den færdig', 'pa.finishNote': 'Modstanderen forklarer og stopper før svaret. Barnet finder det.', 'pa.ask': 'Din tur til at spørge', 'pa.askNote': 'Barnet laver en opgave til modstanderen og siger, om svaret er rigtigt.', 'pa.line': 'Tallinjen', 'pa.lineNote': 'Hver anden tur i kampen er på tallinjen.', 'pa.guardian': 'Vogtere', 'pa.guardianNote': 'Et stort GroMonster vogter vejen til det næste sted.', 'pa.tree': 'Det kan jeg nu', 'pa.treeNote': 'Alt det, barnet har lært, hænger som små ting i træhuset.', 'pa.slips': 'Fang fejlen', 'pa.slipsNote': 'Modstanderen svarer nogle gange forkert. Barnet siger, om svaret er rigtigt.',
       'pa.limit': 'Daglig grænse', 'pa.off': 'Fra', 'pa.on': 'Til', 'pa.extra': 'Giv 15 minutter mere i dag',
       'pa.testNote': 'Kun til afprøvning. Det ændrer spillerens fremskridt.', 'pa.day': 'I spillet er det {n}', 'pa.nextDay': 'Spring til næste dag',
       'pa.reset': 'Slet denne spiller', 'pa.resetSure': 'Tryk igen for at slette alt', 'pa.switch': 'Skift spiller', 'pa.noBrain': 'Læringsdelen kunne ikke indlæses.'
@@ -22,7 +22,7 @@ window.G = window.G || {};
       'pa.fixed': 'Misses later got right', 'pa.waiting': 'Misses coming back', 'pa.none': 'No answers yet', 'pa.few': 'Not enough play yet', 'pa.moments': 'Heart moments',
       'pa.t.feel': 'Feelings', 'pa.t.help': 'Helping', 'pa.t.breathe': 'Calming down', 'pa.t.grit': 'Not giving up', 'pa.t.team': 'Together',
       'pa.today': 'Played today', 'pa.week': 'Last 7 days', 'pa.battles': 'Battles', 'pa.sparks': 'Sparks', 'pa.min': '{n} min',
-      'pa.lang': 'Language', 'pa.name': 'Name', 'pa.grade': 'Grade', 'pa.voice': 'Voice', 'pa.music': 'Music', 'pa.sfx': 'Sounds', 'pa.nature': 'Nature sounds', 'pa.still': 'Less motion', 'pa.finish': 'Finish it', 'pa.finishNote': 'The opponent explains and stops before the answer. The child finds it.', 'pa.ask': 'Your turn to ask', 'pa.askNote': 'The child makes a sum for the opponent and says if the answer is right.', 'pa.slips': 'Catch the mistake', 'pa.slipsNote': 'The opponent sometimes answers wrong. The child says if the answer is right.',
+      'pa.lang': 'Language', 'pa.name': 'Name', 'pa.grade': 'Grade', 'pa.voice': 'Voice', 'pa.music': 'Music', 'pa.sfx': 'Sounds', 'pa.nature': 'Nature sounds', 'pa.still': 'Less motion', 'pa.finish': 'Finish it', 'pa.finishNote': 'The opponent explains and stops before the answer. The child finds it.', 'pa.ask': 'Your turn to ask', 'pa.askNote': 'The child makes a sum for the opponent and says if the answer is right.', 'pa.line': 'The number line', 'pa.lineNote': 'Every other turn of the battle is on the number line.', 'pa.guardian': 'Guardians', 'pa.guardianNote': 'A big GroMonster guards the way to the next place.', 'pa.tree': 'What I can now', 'pa.treeNote': 'All that the child has learned hangs as small things in the tree house.', 'pa.slips': 'Catch the mistake', 'pa.slipsNote': 'The opponent sometimes answers wrong. The child says if the answer is right.',
       'pa.limit': 'Daily limit', 'pa.off': 'Off', 'pa.on': 'On', 'pa.extra': 'Give 15 more minutes today',
       'pa.testNote': 'For trying things out only. It changes the player\'s data.', 'pa.day': 'Game day: {n}', 'pa.nextDay': 'Jump to next day',
       'pa.reset': 'Reset this player', 'pa.resetSure': 'Tap again to delete everything', 'pa.switch': 'Switch player', 'pa.noBrain': 'The learning part is not loaded.'
@@ -40,42 +40,36 @@ window.G = window.G || {};
   G.i18n.add({
     da: { 'pa.players': 'Spillere', 'pa.del': 'Slet spiller', 'pa.delQ': 'Slet {name}? Hele spillet for denne spiller forsvinder.', 'pa.delYes': 'Ja, slet', 'pa.delNo': 'Nej',
       'pa.aiVoice': 'Den danske stemme er lavet med AI.', 'pa.playing': 'Spiller nu',
-      'pa.data': 'Send spilledata', 'pa.dataNote': 'Navn, tid og rigtige svar, og beskeder du skriver til Steve.' },
+      'pa.data': 'Send spilledata', 'pa.dataNote': 'Navn, tid og rigtige svar, og det, en voksen skriver til Steve.', 'pa.dataNone': 'Denne udgave af spillet sender ingenting.' },
     en: { 'pa.players': 'Players', 'pa.del': 'Delete player', 'pa.delQ': 'Delete {name}? Everything in this game will be gone.', 'pa.delYes': 'Yes, delete', 'pa.delNo': 'No',
       'pa.aiVoice': 'The Danish voice is made with AI.', 'pa.playing': 'Playing now',
-      'pa.data': 'Send play data', 'pa.dataNote': 'Name, time and right answers, and notes you write to Steve.' }
+      'pa.data': 'Send play data', 'pa.dataNote': 'Name, time and right answers, and what a grown-up writes to Steve.', 'pa.dataNone': 'This copy of the game sends nothing.' }
   });
   // slice 9: "Skriv til Steve", a note from a grown-up to the play data (kind feedback), and the listening page
   G.i18n.add({
     da: { 'pa.write': 'Skriv til Steve', 'pa.fbHead': 'Skriv til Steve', 'pa.fbIntro': 'Ros, fejl, noget der var svært eller sjovt. Steve læser alt.',
-      'pa.fbPh': 'Din besked', 'pa.fbSend': 'Send', 'pa.fbThanks': 'Tak! Beskeden er sendt.', 'pa.fbOff': '"Send spilledata" er slået fra under Tablet, Lyd og skærm, så beskeder kan ikke sendes.',
+      'pa.fbPh': 'Din besked', 'pa.fbSend': 'Send', 'pa.fbThanks': 'Tak! Beskeden bliver sendt.', 'pa.fbOff': '"Send spilledata" er slået fra under Lyd og skærm.',
       'pa.fbNoSync': 'Denne udgave af spillet sender ikke beskeder.', 'pa.fbWho': 'Sendes som {name}, sammen med spilledata.',
-      'pa.voicePage': 'Hør stemmen', 'pa.voiceNote': 'Alle sætninger stemmen siger. Tryk "Lyder forkert" ved en, der lyder forkert.' },
+      'pa.voicePage': 'Hør stemmen' },
     en: { 'pa.write': 'Write to Steve', 'pa.fbHead': 'Write to Steve', 'pa.fbIntro': 'Praise, bugs, something hard or fun. Steve reads everything.',
-      'pa.fbPh': 'Your note', 'pa.fbSend': 'Send', 'pa.fbThanks': 'Thank you! The note is sent.', 'pa.fbOff': '"Send play data" is off under Tablet, Sound and screen, so notes can not be sent.',
+      'pa.fbPh': 'Your note', 'pa.fbSend': 'Send', 'pa.fbThanks': 'Thank you! The note will be sent.', 'pa.fbOff': '"Send play data" is off under Sound and screen.',
       'pa.fbNoSync': 'This copy of the game does not send notes.', 'pa.fbWho': 'Sent as {name}, with the play data.',
-      'pa.voicePage': 'Hear the voice', 'pa.voiceNote': 'Every sentence the voice says. Tap "Sounds wrong" on one that sounds wrong.' }
+      'pa.voicePage': 'Hear the voice' }
   });
   G.i18n.add({
-    da: { 'pa.offline': 'Uden net', 'pa.offReady': 'Klar. Spillet kan spilles uden net, med stemme og billeder.',
-      'pa.offWorking': 'Henter til brug uden net: {done} af {total}. Hold spillet åbent med net.',
-      'pa.offPartial': 'Ikke klar endnu. Åbn spillet med net, og vent til der står Klar.' },
-    en: { 'pa.offline': 'Without a network', 'pa.offReady': 'Ready. The game plays without a network, with voice and pictures.',
-      'pa.offWorking': 'Saving for use without a network: {done} of {total}. Keep the game open with a network.',
-      'pa.offPartial': 'Not ready yet. Open the game with a network and wait until it says Ready.' }
+    da: { 'pa.offline': 'Uden net', 'pa.offReady': 'Klar', 'pa.offWorking': 'Henter {done} af {total}', 'pa.offPartial': 'Ikke klar endnu' },
+    en: { 'pa.offline': 'Without a network', 'pa.offReady': 'Ready', 'pa.offWorking': 'Saving {done} of {total}', 'pa.offPartial': 'Not ready yet' }
   });
   // the learning system (../../../learning-system.md): what school expects in each class, and where he is
   G.i18n.add({
     da: { 'pa.goals': 'Mål', 'pa.only': 'Opgaver', 'pa.only.all': 'Alle fag', 'pa.only.tal': 'Kun matematik', 'pa.only.ord': 'Kun dansk', 'pa.only.logik': 'Kun mønstre', 'pa.only.engelsk': 'Kun engelsk', 'pa.only.natur': 'Kun natur', 'pa.only.me': 'Denne spiller', 'pa.only.everyone': 'Alle spillere', 'pa.only.held': 'Valget gælder alle spillere.', 'go.sum': '<b>{x} af {n} trin klaret.</b> {grade} kræver {need} trin og alle mål med stjerne.',
       'go.sum0': '<b>{x} af {n} trin klaret.</b> {grade} kræver {need} trin.', 'go.passed': '<b>Spillets trin for {grade} er klaret.</b> {x} af {n} trin.', 'go.again': '{n} andre var klaret og skal øves igen.', 'go.again1': 'Et andet var klaret og skal øves igen.', 'go.skip': 'Sprunget over',
       'go.over': '<b>Sprunget over.</b> Barnet begyndte i {grade}.', 'go.none': 'Ingen mål her.',
-      'go.must': 'Skal klares', 'go.new': 'Ikke prøvet', 'go.close': 'På vej', 'go.hard': 'Svært lige nu', 'go.proved': 'Klaret',
-      'go.rule': 'Et trin er klaret efter mindst tre svar: rigtigt i første forsøg på to forskellige dage og højst én fejl i de sidste fem. Niveauet stiger med ét for hvert klaret trin. Målene dækker det, spillet øver, ikke hele faget. FM: Fælles Mål. UD: udkast til fagplaner, juni 2026. De har mål for flere klasser ad gangen. Fordelingen på klasser er vores egen.' },
+      'go.must': 'Skal klares', 'go.new': 'Ikke prøvet', 'go.close': 'På vej', 'go.hard': 'Svært lige nu', 'go.proved': 'Klaret' },
     en: { 'pa.goals': 'Goals', 'pa.only': 'Tasks', 'pa.only.all': 'All subjects', 'pa.only.tal': 'Only maths', 'pa.only.ord': 'Only Danish', 'pa.only.logik': 'Only patterns', 'pa.only.engelsk': 'Only English', 'pa.only.natur': 'Only nature', 'pa.only.me': 'This player', 'pa.only.everyone': 'All players', 'pa.only.held': 'The choice is for all players.', 'go.sum': '<b>{x} of {n} steps held.</b> {grade} is passed at {need} steps, with every starred goal among them.',
       'go.sum0': '<b>{x} of {n} steps held.</b> {grade} is passed at {need} steps.', 'go.passed': '<b>The steps in the game for {grade} are passed.</b> {x} of {n} steps held.', 'go.again': '{n} others were held and need practice again.', 'go.again1': 'One other was held and needs practice again.', 'go.skip': 'Passed over',
       'go.over': '<b>Passed over.</b> The child started in {grade}.', 'go.none': 'No goals here.',
-      'go.must': 'Must hold', 'go.new': 'Not tried', 'go.close': 'On the way', 'go.hard': 'Hard right now', 'go.proved': 'Held',
-      'go.rule': 'A step is held after at least three answers: right on the first try on two different days, with at most one miss in the last five. The level goes up by one for every step held. The goals cover what the game practises, not the whole subject. The Danish plans set goals for several classes at a time. The split into classes is our own.' }
+      'go.must': 'Must hold', 'go.new': 'Not tried', 'go.close': 'On the way', 'go.hard': 'Hard right now', 'go.proved': 'Held' }
   });
   // the grown-ups' page for a parent and a teacher (Steve, 2026-12-27: "what a teacher and a parent would appreciate to look and steer")
   G.i18n.add({
@@ -86,13 +80,13 @@ window.G = window.G || {};
       'gu.h.steer': 'Hvad skal {name} øve?', 'gu.h.goals': '{name} og skolens mål', 'gu.h.all': 'Alle spillere', 'gu.h.tablet': 'Tablet',
       'gu.h2.week': '{n} minutter de sidste 7 dage', 'gu.h2.steer': 'Spillet vælger selv, når du ikke vælger noget.', 'gu.h2.all': 'Tryk på et barn for at se mere.', 'gu.h2.tablet': 'Gælder for alle, der spiller her.',
       'gu.fresh': 'Nyt de sidste 7 dage', 'gu.now': 'Øver nu', 'gu.hard': 'Svært lige nu', 'gu.last': '{x} rigtige af de sidste {n}', 'gu.last1': '1 rigtig af de sidste {n}', 'gu.last0': 'ingen rigtige af de sidste {n}', 'gu.levelN': 'Niveau {n}', 'gu.moreAll': 'Se alle {n}', 'gu.more': 'Se {n} mere',
-      'gu.none.fresh': 'Intet nyt endnu. En ting er lært, når barnet svarer rigtigt på to forskellige dage.', 'gu.none.now': 'Øver det, der er svært.', 'gu.none.hard': 'Intet er svært lige nu.', 'gu.none.start': 'Kommer efter den første kamp.',
+      'gu.none.fresh': 'Intet nyt endnu.', 'gu.none.now': 'Øver det, der er svært.', 'gu.none.hard': 'Intet er svært lige nu.', 'gu.none.start': 'Kommer efter den første kamp.',
       'gu.tip': 'Prøv derhjemme: {name}', 'gu.tip0': 'Prøv derhjemme', 'gu.home': 'Prøv derhjemme:', 'gu.see': 'Se opgaven', 'gu.time': 'Spilletid i minutter', 'gu.limitS': 'højst {n} om dagen',
       'gu.of': '{x} af {n} trin for {grade}', 'gu.ofS': '{x} af {n}',
       'gu.focus': 'Øv ekstra', 'gu.focusStop': 'Øves ekstra. Tryk for at stoppe', 'gu.focusAll': 'Øv ekstra for alle', 'gu.focusOn': 'øves ekstra', 'gu.focusQ': 'Øv ekstra', 'gu.paused': '{s} (venter: faget er slået fra)', 'gu.challenge': 'Udfordring: {s}', 'gu.focusNote': 'Cirka hver anden opgave handler om det, indtil barnet har lært det.', 'gu.focusNone': 'Spillet vælger', 'gu.focusMore': 'Se alle trin',
       'gu.proved': 'Barnet har lært det her.', 'gu.offNow': '{s} er slået fra under Opgaver.',
-      'gu.subject': 'Fag', 'gu.onlyFor': 'Kun {name}', 'gu.level': 'Fag og klassetrin', 'gu.levelNote': 'Klassetrinnet er der, hvor barnet starter. Spillet går selv videre.', 'gu.held': 'Fag er valgt for alle spillere.', 'gu.heldGo': 'Skift for alle', 'gu.limit': 'Spilletid om dagen', 'gu.limitNote': 'Spillet {n} minutter i dag. En kamp bliver altid spillet færdig.', 'gu.free': 'Ingen grænse', 'gu.extraS': '{n} minutter ekstra i dag. Giv 15 mere',
-      'gu.allQ': 'Fag for alle', 'gu.own': 'Som valgt for hvert barn', 'gu.extraQ': 'Øv ekstra for alle', 'gu.extraN': 'Vælg det, I arbejder med nu. Kun børn omkring det klassetrin får det.', 'gu.extraOnly': 'Kun børn omkring klassetrinnet får det.', 'gu.stuck': '{s}: svært for {n}', 'gu.pickStep': 'Vælg i målene', 'gu.eachUp': 'Giv børnene en udfordring', 'gu.undo': 'Fortryd', 'gu.undone': 'Fortrudt.', 'gu.tryOff': 'Prøv uden skærm:', 'gu.placing': '{s} (venter på de første 12 svar)', 'gu.stopAll': 'Stop for alle',
+      'gu.subject': 'Fag', 'gu.onlyFor': 'Kun {name}', 'gu.level': 'Fag og klassetrin', 'gu.held': 'Fag er valgt for alle spillere.', 'gu.heldGo': 'Skift for alle', 'gu.limit': 'Spilletid om dagen', 'gu.limitNote': 'Spillet {n} minutter i dag.', 'gu.free': 'Ingen grænse', 'gu.extraS': '{n} minutter ekstra i dag. Giv 15 mere',
+      'gu.allQ': 'Fag for alle', 'gu.own': 'Som valgt for hvert barn', 'gu.extraQ': 'Øv ekstra for alle', 'gu.extraOnly': 'Kun børn omkring klassetrinnet får det.', 'gu.stuck': '{s}: svært for {n}', 'gu.pickStep': 'Vælg i målene', 'gu.eachUp': 'Giv børnene en udfordring', 'gu.undo': 'Fortryd', 'gu.undone': 'Fortrudt.', 'gu.tryOff': 'Prøv uden skærm:', 'gu.placing': '{s} (venter på de første 12 svar)', 'gu.stopAll': 'Stop for alle',
       'gu.set': '{w} fik det.', 'gu.set0': 'Ingen fik det.', 'gu.onlyHard': 'Kun dem, det er svært for', 'gu.wait': '{s} (venter)', 'gu.swap': 'Det afløser {s}.', 'gu.why.proved': 'Har lært det: {w}.', 'gu.why.far': 'Øver på et andet klassetrin: {w}.', 'gu.why.off': 'Faget er slået fra: {w}.', 'gu.why.hard': 'Har svære trin lige nu: {w}.', 'gu.why.none': 'Har mere at lære på eget klassetrin: {w}.', 'gu.why.busy': 'Øver allerede ekstra: {w}.', 'gu.why.done': 'Har klaret alle trin: {w}.', 'gu.why.fresh': 'Er ikke begyndt endnu: {w}.', 'gu.stopped': 'Stoppet for alle.',
       'gu.extra': 'Øver ekstra', 'gu.h.allgoals': 'Alle og skolens mål', 'gu.h2.allgoals': 'Tryk på et trin for at se opgaven eller øve det ekstra.', 'gu.step': 'Trin',
       'gu.askT': '{name}: {grade} i {s}?', 'gu.askTall': '{name}: {grade} i alle fag?', 'gu.askN': 'Spillet tilpasser opgaverne til det nye klassetrin. Det, barnet har lært, bliver husket.', 'gu.askYes': 'Ja, skift', 'gu.askNo': 'Nej', 'gu.player': 'Spiller', 'gu.days': '7 dage', 'gu.nothing': 'Intet', 'gu.notYet': 'Ikke begyndt' },
@@ -103,24 +97,60 @@ window.G = window.G || {};
       'gu.h.steer': 'What should {name} practise?', 'gu.h.goals': '{name} and the school goals', 'gu.h.all': 'All players', 'gu.h.tablet': 'Tablet',
       'gu.h2.week': '{n} minutes in the last 7 days', 'gu.h2.steer': 'The game chooses when you choose nothing.', 'gu.h2.all': 'Tap a child to see more.', 'gu.h2.tablet': 'For everyone who plays here.',
       'gu.fresh': 'New in the last 7 days', 'gu.now': 'Practising now', 'gu.hard': 'Hard right now', 'gu.last': '{x} right of the last {n}', 'gu.last1': '1 right of the last {n}', 'gu.last0': 'none right of the last {n}', 'gu.levelN': 'Level {n}', 'gu.moreAll': 'See all {n}', 'gu.more': 'See {n} more',
-      'gu.none.fresh': 'Nothing new yet. A thing is learned when it is right on two different days.', 'gu.none.now': 'Practising what is hard.', 'gu.none.hard': 'Nothing is hard right now.', 'gu.none.start': 'Comes after the first battle.',
+      'gu.none.fresh': 'Nothing new yet.', 'gu.none.now': 'Practising what is hard.', 'gu.none.hard': 'Nothing is hard right now.', 'gu.none.start': 'Comes after the first battle.',
       'gu.tip': 'Try at home: {name}', 'gu.tip0': 'Try at home', 'gu.home': 'Try at home:', 'gu.see': 'See the task', 'gu.time': 'Play time in minutes', 'gu.limitS': 'at most {n} a day',
       'gu.of': '{x} of {n} steps for {grade}', 'gu.ofS': '{x} of {n}',
       'gu.focus': 'Extra practice', 'gu.focusStop': 'Extra practice is on. Tap to stop', 'gu.focusAll': 'Extra practice for everyone', 'gu.focusOn': 'extra practice', 'gu.focusQ': 'Extra practice', 'gu.paused': '{s} (waits, the subject is off)', 'gu.challenge': 'Challenge: {s}', 'gu.focusNote': 'About every other task is about it, until the child has learned it.', 'gu.focusNone': 'The game chooses', 'gu.focusMore': 'See all steps',
       'gu.proved': 'The child has learned this.', 'gu.offNow': '{s} is off under Tasks.',
-      'gu.subject': 'Subject', 'gu.onlyFor': 'Only {name}', 'gu.level': 'Subjects and class', 'gu.levelNote': 'The class is where the child starts. The game moves on by itself.', 'gu.held': 'The subject is chosen for all players.', 'gu.heldGo': 'Change for everyone', 'gu.limit': 'Time a day', 'gu.limitNote': 'Played {n} minutes today. A battle is always played to its end.', 'gu.free': 'No limit', 'gu.extraS': '{n} extra minutes today. Give 15 more',
-      'gu.allQ': 'Subject for everyone', 'gu.own': 'As chosen for each child', 'gu.extraQ': 'Extra practice for everyone', 'gu.extraN': 'Pick what you work on now. Only children at about that class get it.', 'gu.extraOnly': 'Only children at about that class get it.', 'gu.stuck': '{s}: hard for {n}', 'gu.pickStep': 'Pick from the goals', 'gu.eachUp': 'Give the children a challenge', 'gu.undo': 'Undo', 'gu.undone': 'Undone.', 'gu.tryOff': 'Try without a screen:', 'gu.placing': '{s} (waits for the first 12 answers)', 'gu.stopAll': 'Stop for everyone',
+      'gu.subject': 'Subject', 'gu.onlyFor': 'Only {name}', 'gu.level': 'Subjects and class', 'gu.held': 'The subject is chosen for all players.', 'gu.heldGo': 'Change for everyone', 'gu.limit': 'Time a day', 'gu.limitNote': 'Played {n} minutes today.', 'gu.free': 'No limit', 'gu.extraS': '{n} extra minutes today. Give 15 more',
+      'gu.allQ': 'Subject for everyone', 'gu.own': 'As chosen for each child', 'gu.extraQ': 'Extra practice for everyone', 'gu.extraOnly': 'Only children at about that class get it.', 'gu.stuck': '{s}: hard for {n}', 'gu.pickStep': 'Pick from the goals', 'gu.eachUp': 'Give the children a challenge', 'gu.undo': 'Undo', 'gu.undone': 'Undone.', 'gu.tryOff': 'Try without a screen:', 'gu.placing': '{s} (waits for the first 12 answers)', 'gu.stopAll': 'Stop for everyone',
       'gu.set': '{w} got it.', 'gu.set0': 'Nobody got it.', 'gu.onlyHard': 'Only those it is hard for', 'gu.wait': '{s} (waits)', 'gu.swap': 'It takes the place of {s}.', 'gu.why.proved': 'Have learned it: {w}.', 'gu.why.far': 'Practise in another class: {w}.', 'gu.why.off': 'The subject is off: {w}.', 'gu.why.hard': 'Have something hard now: {w}.', 'gu.why.none': 'Have more to learn in their own class: {w}.', 'gu.why.busy': 'Already practise something extra: {w}.', 'gu.why.done': 'Hold every step: {w}.', 'gu.why.fresh': 'Have not started yet: {w}.', 'gu.stopped': 'Stopped for everyone.',
       'gu.extra': 'Extra practice', 'gu.h.allgoals': 'Everyone and the school goals', 'gu.h2.allgoals': 'Tap a step to see the task or practise it extra.', 'gu.step': 'Step',
       'gu.askT': '{name}: {grade} in {s}?', 'gu.askTall': '{name}: {grade} in every subject?', 'gu.askN': 'The game finds the right step again from that class. What the child has learned is remembered.', 'gu.askYes': 'Yes, change', 'gu.askNo': 'No', 'gu.player': 'Player', 'gu.days': '7 days', 'gu.nothing': 'Nothing', 'gu.notYet': 'Not started' }
   });
+  // The explanations, one card for each tab behind the small "i" (Steve, 2026-12-28: no long text on the page itself).
+  // [what, in a word or two; one short line]. A line that starts with pa. or fbk. is the text of that switch.
+  G.i18n.add({
+    da: { 'gu.info': 'Forklaring', 'gu.g.sound': 'Lyd', 'gu.g.battle': 'I kampen', 'gu.g.world': 'I verdenen', 'gu.g.tablet': 'På tabletten', 'gu.howLoud': 'Hvor højt: {s}', 'pa.offNote': 'Når der står Klar, kan spillet spilles uden net. Hold det åbent med net, mens det henter.' },
+    en: { 'gu.info': 'What it means', 'gu.g.sound': 'Sound', 'gu.g.battle': 'In the battle', 'gu.g.world': 'In the world', 'gu.g.tablet': 'On the tablet', 'gu.howLoud': 'How loud: {s}', 'pa.offNote': 'When it says Ready, the game plays without a network. Keep it open with a network while it saves.' }
+  });
+  var INFO = {
+    da: {
+      overview: [['Nyt', 'Barnet har svaret rigtigt i første forsøg på to forskellige dage.'], ['Øver nu', 'Det, spillet giver flest opgaver i lige nu.'], ['Svært lige nu', 'Barnet svarer tit forkert. Det kommer igen, til det sidder.']],
+      goals: [['Klaret', 'Mindst tre svar: rigtigt i første forsøg på to forskellige dage, og højst én fejl i de sidste fem.'], ['Niveau', 'Stiger med ét for hvert klaret trin.'], ['Skal klares', 'Skal med, før klassetrinnet er klaret.'], ['Målene', 'Dækker det, spillet øver, ikke hele faget.'], ['Kilder', 'Fælles Mål og udkast til fagplaner, juni 2026. Vi har selv fordelt målene på klasser.']],
+      steer: [['Klassetrin', 'Her starter barnet. Spillet går selv videre.'], ['Øv ekstra', 'Cirka hver anden opgave handler om det, til barnet har lært det.'], ['Spilletid', 'En kamp bliver altid spillet færdig.']],
+      all: [['Fag for alle', 'Gælder alle børn her, også dem med deres eget valg.'], ['Øv ekstra for alle', 'Vælg det, I arbejder med nu. Kun børn omkring det klassetrin får det.']],
+      notes: [['Børnenes beskeder', 'Bliver på denne enhed. De slettes sammen med spilleren.'], ['Tommel ned', 'Så gemmes det også, hvad der skete på skærmen.'], ['Skriv som voksen', 'Hold to sekunder på Voksen på beskedkortet, og løs regnestykket. Så sendes din besked til Steve. Ved tommel ned følger det, der skete på skærmen, med.']],
+      sound: [['pa.voice', 'pa.aiVoice'], ['pa.nature', 'Naturen kan høres i lejren og på kortet, når musikken er til.'], ['pa.slips', 'pa.slipsNote'], ['pa.finish', 'pa.finishNote'], ['pa.ask', 'pa.askNote'], ['pa.line', 'pa.lineNote'], ['Midt i en kamp', 'Et nyt valg gælder fra den næste kamp.'],
+        ['pa.guardian', 'pa.guardianNote'], ['pa.tree', 'pa.treeNote'], ['pa.data', 'pa.dataNote'], ['fbk.sw', 'Barnet kan give en tommel eller skrive. Det bliver på denne enhed.'], ['pa.offline', 'pa.offNote']],
+      write: [['Beskeden', 'Sendes sammen med spilledata.'], ['Hør stemmen', 'Alle sætninger, stemmen siger. Tryk "Lyder forkert" ved en, der er gal.']]
+    },
+    en: {
+      overview: [['New', 'Right on the first try on two different days.'], ['Practising now', 'What the game gives most tasks in right now.'], ['Hard right now', 'Often wrong. It comes back until it holds.']],
+      goals: [['Held', 'At least three answers: right on the first try on two different days, with at most one miss in the last five.'], ['Level', 'Goes up by one for every step held.'], ['Must hold', 'Needed before the class is passed.'], ['The goals', 'Cover what the game practises, not the whole subject.'], ['Sources', 'The Danish school goals and the draft plans of June 2026. The split into classes is our own.']],
+      steer: [['Class', 'Where the child starts. The game moves on by itself.'], ['Extra practice', 'About every other task is about it, until the child has learned it.'], ['Time', 'A battle is always played to its end.']],
+      all: [['Subject for everyone', 'For every child here, also those with a choice of their own.'], ['Extra practice for everyone', 'Pick what you work on now. Only children at about that class get it.']],
+      notes: [['The children\'s notes', 'Stay on this device. They are deleted with the player.'], ['Thumb down', 'Then what happened on the screen is kept too.'], ['Write as a grown-up', 'Hold Grown-up on the notes card for two seconds and solve the sum. Then your note is sent to Steve. With a thumb down, what happened on the screen goes with it.']],
+      sound: [['pa.voice', 'pa.aiVoice'], ['pa.nature', 'Nature can be heard in the camp and on the map while the music is on.'], ['pa.slips', 'pa.slipsNote'], ['pa.finish', 'pa.finishNote'], ['pa.ask', 'pa.askNote'], ['pa.line', 'pa.lineNote'], ['In a battle', 'A new choice counts from the next battle.'],
+        ['pa.guardian', 'pa.guardianNote'], ['pa.tree', 'pa.treeNote'], ['pa.data', 'pa.dataNote'], ['fbk.sw', 'The child can give a thumb or type. It stays on this device.'], ['pa.offline', 'pa.offNote']],
+      write: [['The note', 'Is sent with the play data.'], ['Hear the voice', 'Every sentence the voice says. Tap "Sounds wrong" on one that is wrong.']]
+    }
+  };
+  INFO.da.allgoals = INFO.da.goals; INFO.en.allgoals = INFO.en.goals;
+  function infoCard(tab, title) {
+    var o = overlay(title), head = G.el('div', 'gu-pophead', '<div><h2>' + title + '</h2></div>'), list = G.el('dl', 'gu-info');
+    function say(v) { return /^(pa|fbk)\.[a-zA-Z]+$/.test(v) ? G.t(v === 'pa.dataNote' && !canSend() ? 'pa.dataNone' : v) : v; }
+    head.appendChild(button('gu-x', G.icon('close'), 'info-close', o.close)).setAttribute('aria-label', G.t('gu.close'));
+    (INFO[G.lang] || INFO.en)[tab].forEach(function (x) { if ((x[0] === 'pa.tree' && !G.screensNew) || !G.offered({ 'pa.line': 'lineTurns', 'pa.guardian': 'guardian', 'pa.tree': 'tree' }[x[0]])) return; list.appendChild(G.el('dt', '', esc(say(x[0])))); list.appendChild(G.el('dd', '', esc(say(x[1])))); });
+    o.box.classList.add('is-info'); o.box.appendChild(head); o.box.appendChild(list);
+  }
   var FB_MAX = 1000;
   var S = null;
   var NAME_MAX = 12;
   var esc = function (s) { return G.esc ? G.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function cleanName(v) { return String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); }
 
-  // ---------- the gate ----------
+  // ---------- the gate: one from the 6 to 9 times tables, which most of the children who play can not do yet. Also in front of a grown-up's note (src/feedback.js) ----------
   function gate(root, onOpen) {
     var a = 6 + G.rand(4), b = 6 + G.rand(4), typed = '';
     var box = G.el('div', 'gate panel pop-in');
@@ -435,7 +465,7 @@ window.G = window.G || {};
       });
       r.appendChild(chips); lc.appendChild(r);
     });
-    note.textContent = G.t('gu.levelNote'); lc.appendChild(note); two.appendChild(lc);
+    lc.appendChild(note); two.appendChild(lc);
     var tc = card('gu-limit', G.t('gu.limit')), today = G.today();
     tc.appendChild(G.el('div', 'gu-dim', G.t('gu.limitNote', { n: G.minutesOn(today) })));
     tc.appendChild(seg([0, 15, 30, 45].map(function (m) { return { v: m, html: m ? G.t('pa.min', { n: m }) : G.t('gu.free') }; }), p.limitMin, function (m) { p.limitMin = m; G.save(); rerender(); }, 'limit'));
@@ -447,7 +477,6 @@ window.G = window.G || {};
 
     // extra practice: what is hard, what he works on, the next steps of his class, and one from the class above as a challenge
     var fc = card('gu-focus', G.t('gu.focusQ')), f = G.brain.focus(), offer = [], up = challenge(pr, rep);
-    fc.appendChild(G.el('div', 'gu-dim', G.t('gu.focusNote')));
     function add(x) { if (offer.length < 4 && !offer.some(function (y) { return y.id === x.id && y.power === x.power; })) offer.push(x); }
     var isUp = f && up && up.id === f.step && up.power === f.power;
     if (f && !isUp) add({ power: f.power, id: f.step, name: waits(f) });
@@ -482,7 +511,7 @@ window.G = window.G || {};
     if (said) {
       var sl = G.el('div', 'gu-dim gu-receipt' + (gave ? '' : ' is-none'), '<span>' + said + '</span>'); sl.setAttribute('role', 'status'); said = ''; ec.appendChild(sl);
       if (before) sl.appendChild(button('gu-undo', G.t('gu.undo'), 'undo', function () { undo(); gave = true; said = G.t('gu.undone'); rerender(); }));
-    } else { before = null; ec.appendChild(G.el('div', 'gu-dim', G.t('gu.extraN'))); }
+    } else before = null;
     rows.forEach(function (x) { x.rep.hard.forEach(function (h) { var id = h.power + '-' + h.id; (stuck[id] = stuck[id] || { h: h, n: 0 }).n++; }); });
     Object.keys(stuck).sort(function (a, b) { return stuck[b].n - stuck[a].n; }).slice(0, 2).forEach(function (id) {
       var h = stuck[id].h; line.appendChild(button('seg-btn', esc(G.t('gu.stuck', { s: h.name, n: stuck[id].n })), 'stuck-' + id, function () { skillCard(h.power, h.id, rerender, true); }));
@@ -571,65 +600,65 @@ window.G = window.G || {};
         var fo = f && f.power === t.id && f.step === s.id;
         return '<button type="button" class="go-skill is-st-' + s.state + (s.here ? ' is-here' : '') + (fo ? ' is-focus' : '') + '" data-step="' + s.id + '">' + (fo ? '<i class="gu-plus">' + G.icon('plus') + '</i>' : '') + (s.state === 'proved' ? G.icon('check') : s.state === 'hard' ? '! ' : s.state === 'close' ? '… ' : '') + esc(s.name) + '</button>';
       }).join('')));
-      r.appendChild(G.el('div', 'go-src', esc(g.src === 'eget' ? 'GroMonsters' : g.src).replace('børnehaveklassen', 'bh.kl.').replace(/s\. /g, 's.&nbsp;')));
       list.appendChild(r);
     });
     [].forEach.call(list.querySelectorAll('.go-skill'), function (n) { n.dataset.act = 'skill-' + t.id + '-' + n.dataset.step; G.tap(n, function () { skillCard(t.id, n.dataset.step, rerender); }); });
     if (c) wrap.appendChild(list);
-    var foot = G.el('div', 'go-foot', '<span>' + G.t('go.rule') + '</span>'), key = G.el('span', 'go-key');
+    var foot = G.el('div', 'go-foot'), key = G.el('span', 'go-key');
     ['proved', 'close', 'hard', 'new'].forEach(function (k) { key.appendChild(G.el('i', 'is-st-' + k, (k === 'proved' ? G.icon('check') : k === 'hard' ? '! ' : k === 'close' ? '… ' : '') + G.t('go.' + k))); });
     if (f) key.appendChild(G.el('i', '', '<i class="gu-plus">' + G.icon('plus') + '</i>' + G.t('gu.extra')));
     foot.appendChild(key); wrap.appendChild(foot);
     body.appendChild(wrap);
   }
 
+  // what decides whether play data leaves the tablet: src/playlog.js is on (the page carries the data's address and this is
+  // no test visit) and the switch is on. When the server can not take it just now, the rows wait and go later
+  function canSend() { return !!(G.playlog && G.playlog.on); }
+  function sends() { return canSend() && G.settings.playData !== false; }
   // the tablet's own settings: sound and screen, the same for every player
   function soundTab(body, rerender) {
     var cols = G.el('div', 'set-cols'), a = G.el('div', 'set-col'), b = G.el('div', 'set-col');
     // the game language row only when there is a choice (English parked, 2026-12-04)
     if (G.LANGS_SHOWN.length > 1) a.appendChild(row(G.t('pa.lang'), seg(G.LANGS_SHOWN.map(function (l) { return { v: l, html: G.flag(l) + '<span>' + G.LANG_NAMES[l] + '</span>' }; }), G.lang, function (l) { G.setLang(l); rerender(); }, 'lang')));
-    var vr = row(G.t('pa.voice'), onOff(G.settings.voice, function (v) { G.settings.voice = v; G.save(); }));
-    vr.appendChild(G.el('div', 'set-note', G.t('pa.aiVoice')));
-    a.appendChild(vr);
-    // music: on or off (the same switch as the small button on the child's screens), and how loud
-    var mus = G.el('div', 'set-music'), musOn = onOff(G.settings.musicOn !== false, function (v) { G.setMusicOn(v); });
-    [].forEach.call(musOn.children, function (x, i) { x.dataset.act = 'music-' + (i ? 'off' : 'on'); });
-    mus.appendChild(musOn);
-    mus.appendChild(slider(G.settings.music, function (v) { G.settings.music = v; volumes(); G.save(); }));
-    a.appendChild(row(G.t('pa.music'), mus));
-    a.appendChild(row(G.t('pa.sfx'), slider(G.settings.sfx, function (v) { G.settings.sfx = v; volumes(); G.save(); })));
-    // soft background sounds in the camp and on the map (src/ambience.js), off from the start; they follow the music button too
-    if (G.Ambience) {
-      var nat = onOff(G.Ambience.on(), function (v) { G.Ambience.setOn(v); });
-      [].forEach.call(nat.children, function (x, i) { x.dataset.act = 'nature-' + (i ? 'off' : 'on'); });
-      var nr = row(G.t('pa.nature'), nat); nr.classList.add('is-line'); a.appendChild(nr);
+    // every switch shows what the game does (get) and is asked again after a tap, so it can never show anything else
+    function toggle(act, get, put) {
+      var sw = onOff(get(), function (v) { put(v); show(); });
+      function show() { var v = get(); [].forEach.call(sw.children, function (x, i) { var on = (i === 0) === v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); }
+      [].forEach.call(sw.children, function (x, i) { x.dataset.act = act + '-' + (i ? 'off' : 'on'); });
+      return sw;
     }
-    var st = row(G.t('pa.still'), onOff(G.settings.still, function (v) { G.settings.still = v; G.applyStill(); G.save(); })); st.classList.add('is-line'); a.appendChild(st);   // on the left, so the page fits
-    // catch the mistake, finish it and your turn to ask (src/battle.js, slipTurn, finishTurn and askSum): off until a grown-up turns them on
-    ['slips', 'finish', 'ask'].forEach(function (k) {
-      var sw = onOff(!!G.settings[k], function (v) { G.settings[k] = !!v; G.save(); });
-      [].forEach.call(sw.children, function (x, i) { x.dataset.act = k + '-' + (i ? 'off' : 'on'); });
-      var sr = row(G.t('pa.' + k), sw); sr.classList.add('is-line');
-      sr.appendChild(G.el('div', 'set-note', G.t('pa.' + k + 'Note')));
-      b.appendChild(sr);
+    // name and switch only, in small groups; what each one does is behind the "i" (INFO.sound)
+    function group(name, col) { var c = card('set-group', G.t('gu.g.' + name)); col.appendChild(c); return c; }
+    function line(label, sw, to) { var x = row(label, sw); x.classList.add('is-line'); to.appendChild(x); return x; }
+    var gs = group('sound', a), gt = group('tablet', a), gb = group('battle', b), gw = null;
+    line(G.t('pa.voice'), toggle('voice', function () { return !!G.settings.voice; }, function (v) { G.settings.voice = v; G.save(); }), gs);
+    // music: on or off (the same switch as the small button on the child's screens), and how loud
+    var mus = G.el('div', 'set-music');
+    function loud(key, k) { var x = slider(G.settings[k], function (v) { G.settings[k] = v; volumes(); G.save(); }); x.setAttribute('aria-label', G.t('gu.howLoud', { s: G.t(key).toLowerCase() })); return x; }
+    mus.appendChild(loud('pa.music', 'music'));
+    mus.appendChild(toggle('music', function () { return G.settings.musicOn !== false; }, function (v) { G.setMusicOn(v); }));
+    line(G.t('pa.music'), mus, gs);
+    line(G.t('pa.sfx'), loud('pa.sfx', 'sfx'), gs);
+    // soft background sounds in the camp and on the map (src/ambience.js), off from the start; they follow the music button too
+    if (G.Ambience) line(G.t('pa.nature'), toggle('nature', G.Ambience.on, G.Ambience.setOn), gs);
+    line(G.t('pa.still'), toggle('still', G.isStill, function (v) { G.settings.still = v; G.applyStill(); G.save(); }), gt);
+    // the turns of a battle (src/battle.js, src/numline.js), the guardians (src/guardian.js) and the things in the tree
+    // house (src/screens/tree.js): off until a grown-up turns them on, but his turn to ask is on from the start (core.js). A battle takes them as they are when it starts
+    [['slips', 'slips'], ['finish', 'finish'], ['ask', 'ask'], ['line', 'lineTurns'], ['guardian', 'guardian'], ['tree', 'tree']].forEach(function (k) {
+      if (!G.offered(k[1]) || (k[0] === 'tree' && !G.screensNew)) return;   // only where it is tried out; and the old camp has no tree
+      var world = k[0] === 'guardian' || k[0] === 'tree'; if (world && !gw) gw = group('world', b);
+      line(G.t('pa.' + k[0]), toggle(k[0], function () { return G.isOn(k[1]); }, function (v) { G.setOn(k[1], v); }), world ? gw : gb);
     });
     // play data (slice 6, src/playlog.js): on from the start, kept on the tablet with the other settings. Off: nothing queues or leaves.
-    var dataSw = onOff(G.settings.playData !== false, function (v) {
+    // A copy of the game that can not send (no address in the page: this Mac, the test address; or a test visit) says Fra, and the switch rests
+    var dr = line(G.t('pa.data'), toggle('playdata', sends, function (v) {
+      if (!canSend()) return;
       G.settings.playData = !!v; G.save();
-      try { if (G.playlog && G.playlog.setOn) G.playlog.setOn(!!v); } catch (e) { /* the log never breaks the page */ }
-    });
-    [].forEach.call(dataSw.children, function (x, i) { x.dataset.act = 'playdata-' + (i ? 'off' : 'on'); });
-    var dr = row(G.t('pa.data'), dataSw); dr.classList.add('is-line');
-    dr.appendChild(G.el('div', 'set-note', G.t('pa.dataNote')));
-    b.appendChild(dr);
-    // the button for the child's own notes (src/feedback.js): off on every published tablet until a grown-up turns it on here
-    if (G.feedback) {
-      var fsw = onOff(G.feedback.on(), function (v) { G.feedback.setOn(v); });
-      [].forEach.call(fsw.children, function (x, i) { x.dataset.act = 'feedback-' + (i ? 'off' : 'on'); });
-      var fr = row(G.t('fbk.sw'), fsw); fr.classList.add('is-line');
-      fr.appendChild(G.el('div', 'set-note', G.t('fbk.swNote')));
-      b.appendChild(fr);
-    }
+      try { G.playlog.setOn(!!v); } catch (e) { /* the log never breaks the page */ }
+    }), gt);
+    if (!canSend()) { dr.classList.add('is-rest'); [].forEach.call(dr.querySelectorAll('.seg-btn'), function (x) { x.setAttribute('aria-disabled', true); }); }
+    // the button for the child's own notes (src/feedback.js)
+    if (G.feedback) line(G.t('fbk.sw'), toggle('feedback', G.feedback.on, G.feedback.setOn), gt);
     // without a network (2026-11-22): whether every picture and voice clip is on the tablet yet (src/install.js)
     // The row is hidden while the state is 'none' (a local run, or the list not fetched yet) and shows as soon as it changes,
     // so a grown-up who opened the page early still sees it reach Klar.
@@ -644,7 +673,7 @@ window.G = window.G || {};
       };
       showOff();
       var stopOff = G.install.onChange(function () { if (!offNote.isConnected) { stopOff(); return; } showOff(); });
-      b.appendChild(or);
+      gt.appendChild(or);
     }
     cols.appendChild(a); cols.appendChild(b);
     body.appendChild(cols);
@@ -782,7 +811,6 @@ window.G = window.G || {};
     var link = G.el('a', 'btn fb-voice-link', G.icon('speaker') + '<span>' + G.t('pa.voicePage') + '</span>');
     link.href = 'voice.html' + (/[?&]test=1(&|$)/.test(location.search) ? '?test=1' : ''); link.dataset.act = 'voice-page';
     vo.appendChild(link);
-    vo.appendChild(G.el('div', 'set-note', G.t('pa.voiceNote')));
     body.appendChild(box); body.appendChild(vo);
   }
 
@@ -823,6 +851,7 @@ window.G = window.G || {};
       nt.style.display = 'none';
       if (G.feedback) G.feedback.wanted().then(function (yes) { if (yes) nt.style.display = ''; }).catch(function () { /* no store here: no notes */ });
     }
+    if ((INFO[G.lang] || INFO.en)[tab]) head.appendChild(button('gu-i', '<b>i</b>', 'info', function () { infoCard(tab, G.t('gu.t.' + (tab === 'all' ? 'overview' : tab === 'allgoals' ? 'goals' : tab))); })).setAttribute('aria-label', G.t('gu.info'));
     if (tabs.childNodes.length) head.appendChild(tabs);
     main.appendChild(head);
     var body = G.el('div', 'gu-body gu-is-' + tab), again = function () { page(root, tab); }; main.appendChild(body);
@@ -843,6 +872,7 @@ window.G = window.G || {};
     G.go(G.profile ? 'camp' : 'title');
   }
 
+  G.grownGate = gate;
   G.screens.parent = {
     enter: function (root, params) {
       // with no open player only the title's "Ret spillere" may come here

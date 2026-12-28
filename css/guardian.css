@@ -1,0 +1,52 @@
+/* The guardian of each region (src/guardian.js), loaded only while its switch is on. Only transform and opacity move. */
+.gd{position:absolute;width:196px;height:196px;padding:0;border:0;background:none;cursor:pointer;z-index:6;-webkit-tap-highlight-color:transparent}
+.gd .gd-body{position:absolute;inset:0;transform-origin:50% 86%;animation:gd-breathe 4.8s ease-in-out infinite}
+.gd .pic{position:absolute;inset:0}
+.gd::before{content:'';position:absolute;left:16%;right:16%;bottom:6%;height:15%;border-radius:50%;background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(20,14,34,.55),rgba(20,14,34,.28) 55%,rgba(20,14,34,0))}
+/* its mark of rank: a ring of its region's light on the ground */
+.gd-ring{position:absolute;left:-14%;right:-14%;bottom:-10%;height:44%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(var(--gd),.42) 0%,rgba(var(--gd),.3) 56%,rgba(var(--gd),.95) 70%,rgba(255,255,255,.95) 75%,rgba(var(--gd),.85) 80%,rgba(var(--gd),.22) 90%,rgba(var(--gd),0) 100%)}
+.gd .gd-ring{animation:gd-glow 4.8s ease-in-out infinite}
+@keyframes gd-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,1.03)}}
+@keyframes gd-glow{0%,100%{opacity:.72}50%{opacity:1}}
+/* from afar: a dim shape */
+.gd.is-far{z-index:4}
+.gd.is-far .gd-body{animation:none;transform:scale(.8)}
+.gd.is-far .pic.shadow img{opacity:.66}
+.gd.is-far .gd-ring{animation:none;opacity:.55;transform:scale(.8)}
+/* the first time it stands there it steps out of the dim */
+.gd.is-new .gd-body{animation:gd-come 1.3s ease-out,gd-breathe 4.8s ease-in-out 1.3s infinite}
+@keyframes gd-come{0%{opacity:.3;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}
+.gd:active .pic,.gd.is-called .pic{transform:scale(1.1);transition:transform .28s ease-out}
+.gd .pic{transform-origin:50% 86%;transition:transform .2s ease-out}
+.gd.is-nudged .pic{animation:gd-nudge .6s ease-out}
+@keyframes gd-nudge{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-20px) scale(1.06)}70%{transform:translateY(0) scale(1.05,.95)}}
+/* the way opens */
+.gd.is-won{pointer-events:none}
+.gd.is-won .gd-body{animation:gd-glad 1.4s ease-in-out .1s}
+@keyframes gd-glad{0%,44%,88%,100%{transform:translateY(0) scale(1)}8%{transform:scale(1.06,.93)}24%{transform:translateY(-34px) scale(.97,1.05)}52%{transform:scale(1.05,.94)}68%{transform:translateY(-24px) scale(.98,1.04)}}
+.gd-wave{position:absolute;left:-14%;right:-14%;bottom:-10%;height:44%;border-radius:50%;opacity:0;pointer-events:none;animation:gd-wave 1.3s ease-out both;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(var(--gd),0) 62%,rgba(255,250,214,.9) 78%,rgba(var(--gd),0) 98%)}
+@keyframes gd-wave{0%{opacity:0;transform:scale(.6)}18%{opacity:.85}100%{opacity:0;transform:scale(3)}}
+.gd.is-aside{transform:translate(-56px,-10px) scale(.86);opacity:0;transition:transform 1.4s ease-in-out,opacity .7s ease-in .7s}
+.gd.is-aside .gd-ring{animation:none;opacity:.3;transition:opacity .8s}
+.gd-light{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;opacity:0;z-index:5;pointer-events:none;
+  background:radial-gradient(circle,#fffdf0 0%,#ffe98a 38%,rgba(255,214,90,.45) 62%,rgba(255,214,90,0) 100%)}
+.screens-new .screen-map.gd-opening .mist-cloud.is-opening{transition-delay:.9s}
+
+/* in the battle: larger, on its ring; the life bar has no power number */
+.bt.is-guardian .bt-hud-r .bt-kraft{display:none}
+.bt.is-guardian .bt-w{--gd-s:1.12;scale:var(--gd-s);translate:0 26px;transform-origin:50% 82%}
+.bt.is-guardian.look-film .bt-w{--gd-s:1;translate:0 var(--gd-drop,20px);transform-origin:calc(var(--cr-gx,.5)*100%) calc(var(--cr-gy,var(--film-feet-ratio))*100%)}
+.bt.is-guardian.look-film.is-close .bt-w{translate:0 0}
+/* calm: it only breathes, slowly (no small hops, battle.js); any move of its own goes before this */
+:where(.bt.is-guardian) .bt-w{animation:gd-bt 4.8s ease-in-out infinite}
+@keyframes gd-bt{0%,100%{scale:var(--gd-s,1)}50%{scale:calc(var(--gd-s,1)*1.01) calc(var(--gd-s,1)*1.028)}}
+.bt.is-guardian .bt-w>.gd-ring{left:calc(var(--cr-gx,.5)*100% - 53%);right:auto;width:106%;height:31%;top:calc(var(--cr-gy,var(--film-feet-ratio,.82))*100% - 15.5%);bottom:auto}
+.bt.is-guardian .bt-done:not(.bt-later) svg{width:56px;height:56px}
+.bt.is-guardian .bt-w.is-leave>.gd-ring,.bt.is-guardian.is-close .bt-w>.gd-ring{opacity:.55}
+
+html.still .gd .gd-body,html.still .gd .gd-ring,html.still .gd .pic,html.still .gd-wave,html.still .bt.is-guardian .bt-w{animation:none!important;transition:none!important}
+html.still .gd.is-aside{transition:none}
+html.still.screens-new .screen-map.gd-opening .mist-cloud.is-opening{transition-delay:0s}
+@media (prefers-reduced-motion:reduce){.gd .gd-body,.gd .gd-ring,.gd .pic,.gd-wave,.bt.is-guardian .bt-w{animation:none!important}}

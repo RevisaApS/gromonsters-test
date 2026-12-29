@@ -17,41 +17,44 @@ window.G = window.G || {};
   // for the grown-up who opens the link: put the game on the home screen like an app. Gone once it runs as one.
   G.i18n.add({
     da: { 'install.btn': 'Installer som app', 'install.title': 'Få GroMonsters som app',
-      'install.android': 'Tryk på de tre prikker øverst til højre i Chrome. Vælg "Føj til startskærm" eller "Installer app".',
+      'install.android': 'Tabletten tilbyder ikke appen lige nu. Du kan spille i fuld skærm uden den.',
       'install.ios': 'Tryk på Del-knappen i Safari. Vælg "Føj til hjemmeskærm".',
       'install.other': 'Åbn siden i Chrome på tabletten. Så kan spillet installeres som app.', 'install.close': 'Luk',
       'install.inside': 'Kom du hertil fra en besked eller en anden app? Så åbn først siden i Chrome.', 'install.chrome': 'Åbn i Chrome',
-      'install.b.adding': 'Henter appen', 'install.b.look': 'Se startskærmen', 'install.b.ready': 'Appen er klar',
-      'install.h.adding': 'Appen er på vej', 'install.h.look': 'Kig på startskærmen', 'install.h.ready': 'Appen er klar',
-      'install.p.adding': 'Tabletten lægger GroMonsters på startskærmen. Det kan tage et par minutter.',
-      'install.p.look': 'Er GroMonsters der? Så luk browseren, og åbn spillet dér.',
-      'install.p.ready': 'Luk browseren, og tryk på GroMonsters på startskærmen.',
-      'install.not': 'Er den der ikke endnu? Vent lidt. Kommer den ikke: {how}', 'install.files': 'Billeder og stemmer', 'install.rest': 'Resten hentes, når appen er åben på wifi.', 'install.stay': 'Spil her imens' },
+      'install.b.adding': 'Henter appen', 'install.b.look': 'Se startskærmen', 'install.b.late': 'Ingen app endnu', 'install.full': 'Spil i fuld skærm', 'install.b.ready': 'Appen er klar',
+      'install.h.adding': 'Appen er på vej', 'install.h.look': 'Kig på startskærmen', 'install.h.late': 'Vi kan ikke se appen endnu', 'install.h.ready': 'Appen er klar',
+      'install.p.adding': 'Det kan tage et minut. Du kan spille imens.',
+      'install.p.late': 'Du behøver den ikke. Spil her i fuld skærm.',
+      'install.p.look': 'Er GroMonsters der eller blandt dine apps? Så åbn spillet dér.',
+      'install.p.ready': 'Luk browseren, og åbn GroMonsters på startskærmen eller blandt dine apps.',
+      'install.files': 'Billeder og stemmer', 'install.rest': 'Resten hentes, når appen er åben på wifi.', 'install.stay': 'Spil her imens' },
     en: { 'install.btn': 'Install as app', 'install.title': 'Get GroMonsters as an app',
-      'install.android': 'Tap the three dots at the top right of Chrome. Choose "Add to Home screen" or "Install app".',
+      'install.android': 'The tablet does not offer the app right now. You can play in full screen without it.',
       'install.ios': 'Tap the Share button in Safari. Choose "Add to Home Screen".',
       'install.other': 'Open the page in Chrome on the tablet. Then the game can be installed as an app.', 'install.close': 'Close',
       'install.inside': 'Did you come here from a message or another app? Then open the page in Chrome first.', 'install.chrome': 'Open in Chrome',
-      'install.b.adding': 'Getting the app', 'install.b.look': 'Home screen', 'install.b.ready': 'App is ready',
-      'install.h.adding': 'The app is on its way', 'install.h.look': 'Look at the home screen', 'install.h.ready': 'The app is ready',
-      'install.p.adding': 'The tablet is putting GroMonsters on the home screen. It can take a few minutes.',
-      'install.p.look': 'Is GroMonsters there? Then close the browser and open the game there.',
-      'install.p.ready': 'Close the browser, and tap GroMonsters on the home screen.',
-      'install.not': 'Not there yet? Wait a little. If it never comes: {how}', 'install.files': 'Pictures and voices', 'install.rest': 'The rest comes while the app is open on wifi.', 'install.stay': 'Play here meanwhile' }
+      'install.b.adding': 'Getting the app', 'install.b.look': 'Home screen', 'install.b.late': 'No app yet', 'install.full': 'Play in full screen', 'install.b.ready': 'App is ready',
+      'install.h.adding': 'The app is on its way', 'install.h.look': 'Look at the home screen', 'install.h.late': 'We cannot see the app yet', 'install.h.ready': 'The app is ready',
+      'install.p.adding': 'It can take a minute. You can play meanwhile.',
+      'install.p.late': 'You do not need it. Play here in full screen.',
+      'install.p.look': 'Is GroMonsters there or among your apps? Then open the game there.',
+      'install.p.ready': 'Close the browser, and open GroMonsters on the home screen or among your apps.',
+      'install.files': 'Pictures and voices', 'install.rest': 'The rest comes while the app is open on wifi.', 'install.stay': 'Play here meanwhile' }
   });
   function installSteps(root) {
     var old = root.querySelector('.install-over'); if (old) old.remove();
     var over = G.el('div', 'install-over'), card = G.el('div', 'install-card panel pop-in');
     card.appendChild(G.el('div', 'install-title h', G.icon('download') + '<span>' + G.t('install.title') + '</span>'));
     card.appendChild(G.el('div', 'install-text', G.esc(G.t('install.' + G.install.platform()))));
-    var ok = G.el('button', 'btn btn-green install-close', G.t('install.close')); ok.type = 'button'; ok.dataset.act = 'install-close';
-    G.tap(ok, function () { over.remove(); });
+    var tablet = G.install.platform() === 'android', big = G.install.canFull();
+    var ok = G.el('button', 'btn btn-green install-close', G.t(big ? 'install.full' : 'install.close')); ok.type = 'button'; ok.dataset.act = 'install-close';
+    G.tap(ok, function () { G.install.full(); over.remove(); });
     var keys = G.el('div', 'install-keys');
     // opened from a message or another app, the page runs in a small window that cannot install: over to Chrome itself
-    if (G.install.platform() === 'android') {
+    if (tablet) {
       card.appendChild(G.el('div', 'install-more', G.esc(G.t('install.inside'))));
       var go = G.el('a', 'btn btn-gold install-chrome', G.t('install.chrome'));
-      go.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=' + location.protocol.slice(0, -1) + 
+      go.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=' + location.protocol.slice(0, -1) +
         ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href.split('#')[0]) + ';end';
       go.dataset.act = 'install-chrome'; keys.appendChild(go);
     }
@@ -66,7 +69,7 @@ window.G = window.G || {};
       '<div class="install-title h" role="status"></div><div class="install-text"></div><div class="install-more"></div>' +
       '<div class="install-files"><span></span><div class="install-bar"><i></i></div><b class="num"></b></div>';
     var ok = G.el('button', 'btn btn-green install-close'); ok.type = 'button'; ok.dataset.act = 'install-close';
-    G.tap(ok, function () { over.remove(); });
+    G.tap(ok, function () { if (G.install.app() !== 'ready') G.install.full(); over.remove(); });
     card.appendChild(ok); over.appendChild(card); root.appendChild(over);
     paintInstall(root);
   }
@@ -85,18 +88,19 @@ window.G = window.G || {};
     var o = G.install.offline(), pct = o.total ? Math.floor(100 * o.done / o.total) : 0, q = function (c) { return over.querySelector(c); };
     over.dataset.app = st;
     put(q('.install-title'), G.t('install.h.' + st)); put(q('.install-text'), G.t('install.p.' + st));
-    put(q('.install-more'), st === 'look' ? G.t('install.not', { how: G.t('install.' + G.install.platform()) }) : st === 'ready' && o.total && o.state !== 'ready' ? G.t('install.rest') : '');
-    q('.install-files').hidden = !o.total;
+    put(q('.install-more'), st === 'ready' && o.total && o.state !== 'ready' ? G.t('install.rest') : '');
+    q('.install-files').hidden = o.state !== 'working'; // all fetched: a full bar beside "on its way" only confuses
     put(q('.install-files span'), G.t('install.files')); put(q('.install-files b'), pct + '%');
     q('.install-bar i').style.transform = 'scaleX(' + pct / 100 + ')';
-    put(q('.install-close'), G.t(st === 'adding' ? 'install.stay' : 'install.close'));
+    put(q('.install-close'), G.t((st === 'late' || st === 'look') && G.install.canFull() ? 'install.full' : st === 'adding' ? 'install.stay' : 'install.close'));
   }
   function installButton(root) {
     if (!G.install || !G.install.offered()) return;
     var b = G.el('button', 'btn btn-green install-btn');
     b.type = 'button'; b.dataset.act = 'install';
     G.tap(b, function () {
-      if (G.install.app() !== 'none') { installCard(root); return; }
+      // an app that never came can be asked for again when the browser offers it anew
+      if (G.install.app() !== 'none' && !(G.install.app() === 'late' && G.install.ready())) { installCard(root); return; }
       if (!G.install.ready()) { installSteps(root); return; }
       G.install.prompt().then(function (r) { if (!root.isConnected) return; if (r === 'accepted') installCard(root); else if (r === 'none') installSteps(root); });
     });
@@ -105,6 +109,7 @@ window.G = window.G || {};
 
   var aur = null, stopInstall = null;
   function startProfile(slot) {
+    if (G.install) G.install.full(); // the browser's bars go when the play starts, app or not
     if (!G.openProfile(slot)) return;
     if (!G.profile.introDone) G.go('battle', { wildId: 'crabbi', regionId: 'bay', mode: 'intro' });
     else G.go('camp');
@@ -145,7 +150,7 @@ window.G = window.G || {};
     var play = G.el('button', 'btn btn-gold btn-big play-btn' + (any ? ' play-as' : ''), G.icon('play') + '<span>' + label + '</span>');
     play.dataset.act = 'play';
     G.tap(play, function () {
-      if (!any) { G.go('setup'); return; }
+      if (!any) { if (G.install) G.install.full(); G.go('setup'); return; }
       startProfile(lastSlot);
     });
     root.appendChild(play);

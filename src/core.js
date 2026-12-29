@@ -1220,7 +1220,11 @@ window.G = window.G || {};
     setTimeout(function () { G.preload(); }, G.fast ? 0 : 1500); // also when a reload resumes past the title
     if (G.trying && G.screens['try']) { G.go('try'); return; }
     var last = G.data.profiles[G.data.last];
-    if (!FRESH && resume && resume !== 'title' && last && last.introDone && G.openProfile(G.data.last)) { G.go(resume); return; }
+    if (!FRESH && resume && resume !== 'title' && last && last.introDone && G.openProfile(G.data.last)) {
+      // a reload drops the full screen, and this way in skips the title that asks for it: the first tap takes it back
+      document.addEventListener('click', function () { if (G.install) G.install.full(); }, { capture: true, once: true });
+      G.go(resume); return;
+    }
     G.go('title');
   };
 })();

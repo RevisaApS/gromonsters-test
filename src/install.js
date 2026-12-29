@@ -54,7 +54,8 @@ window.G = window.G || {};
     platform: function () {
       var ua = navigator.userAgent || '';
       if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
-      return /Android/.test(ua) ? 'android' : 'other';
+      // Chrome on a big tablet asks for the computer version of a page and then calls itself Linux: a finger tells them apart
+      return /Android/.test(ua) || (/Linux|CrOS/.test(ua) && navigator.maxTouchPoints > 0) ? 'android' : 'other';
     },
     prompt: function () {
       if (!offer) return Promise.resolve('none');

@@ -20,6 +20,7 @@ window.G = window.G || {};
       'install.android': 'Tryk på de tre prikker øverst til højre i Chrome. Vælg "Føj til startskærm" eller "Installer app".',
       'install.ios': 'Tryk på Del-knappen i Safari. Vælg "Føj til hjemmeskærm".',
       'install.other': 'Åbn siden i Chrome på tabletten. Så kan spillet installeres som app.', 'install.close': 'Luk',
+      'install.inside': 'Kom du hertil fra en besked eller en anden app? Så åbn først siden i Chrome.', 'install.chrome': 'Åbn i Chrome',
       'install.b.adding': 'Henter appen', 'install.b.look': 'Se startskærmen', 'install.b.ready': 'Appen er klar',
       'install.h.adding': 'Appen er på vej', 'install.h.look': 'Kig på startskærmen', 'install.h.ready': 'Appen er klar',
       'install.p.adding': 'Tabletten lægger GroMonsters på startskærmen. Det kan tage et par minutter.',
@@ -30,6 +31,7 @@ window.G = window.G || {};
       'install.android': 'Tap the three dots at the top right of Chrome. Choose "Add to Home screen" or "Install app".',
       'install.ios': 'Tap the Share button in Safari. Choose "Add to Home Screen".',
       'install.other': 'Open the page in Chrome on the tablet. Then the game can be installed as an app.', 'install.close': 'Close',
+      'install.inside': 'Did you come here from a message or another app? Then open the page in Chrome first.', 'install.chrome': 'Open in Chrome',
       'install.b.adding': 'Getting the app', 'install.b.look': 'Home screen', 'install.b.ready': 'App is ready',
       'install.h.adding': 'The app is on its way', 'install.h.look': 'Look at the home screen', 'install.h.ready': 'The app is ready',
       'install.p.adding': 'The tablet is putting GroMonsters on the home screen. It can take a few minutes.',
@@ -44,7 +46,16 @@ window.G = window.G || {};
     card.appendChild(G.el('div', 'install-text', G.esc(G.t('install.' + G.install.platform()))));
     var ok = G.el('button', 'btn btn-green install-close', G.t('install.close')); ok.type = 'button'; ok.dataset.act = 'install-close';
     G.tap(ok, function () { over.remove(); });
-    card.appendChild(ok); over.appendChild(card); root.appendChild(over);
+    var keys = G.el('div', 'install-keys');
+    // opened from a message or another app, the page runs in a small window that cannot install: over to Chrome itself
+    if (G.install.platform() === 'android') {
+      card.appendChild(G.el('div', 'install-more', G.esc(G.t('install.inside'))));
+      var go = G.el('a', 'btn btn-gold install-chrome', G.t('install.chrome'));
+      go.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=' + location.protocol.slice(0, -1) + 
+        ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.href.split('#')[0]) + ';end';
+      go.dataset.act = 'install-chrome'; keys.appendChild(go);
+    }
+    keys.appendChild(ok); card.appendChild(keys); over.appendChild(card); root.appendChild(over);
   }
   // after his yes the tablet works in silence: this card says how far it is and what to do next, and follows G.install
   function installCard(root) {

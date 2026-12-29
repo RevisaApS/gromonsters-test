@@ -17,10 +17,11 @@ window.G = window.G || {};
   var held = {};      // url -> { im, ready }: the paintings kept for the next screen
   var turn = 0;       // each call of G.go; a later one wins over one that waits
 
-  function campUrl() { var h = G.campHour ? G.campHour() : 'day'; return B + 'camp' + (h === 'day' ? '' : '-' + h) + '.webp'; }
+  function houseUrl() { var h = G.campHour ? G.campHour() : 'day'; return B + 'camp' + (h === 'day' ? '' : '-' + h) + '.webp'; }
+  function campUrl() { return G.fireCamp && G.fireCamp() ? 'assets/camp3d/tree.webp' : houseUrl(); }
   function urlOf(name) {
     if (!G.screensNew) return null;
-    return name === 'camp' || name === 'setup' ? campUrl() : name === 'map' ? B + 'map.webp' : name === 'starter' ? B + 'starter.webp' : name === 'dex' ? B + 'dex.webp' : null;
+    return name === 'camp' ? campUrl() : name === 'setup' ? houseUrl() : name === 'map' ? B + 'map.webp' : name === 'starter' ? B + 'starter.webp' : name === 'dex' ? B + 'dex.webp' : null;
   }
   function unpack(im) { return im && im.decode ? im.decode().catch(function () { /* it is drawn later, as before */ }) : Promise.resolve(); }
   function get(url) {

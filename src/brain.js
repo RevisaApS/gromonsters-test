@@ -47,6 +47,13 @@
   var REVIEW = 0.3;       // share of tasks from an earlier step while one there is hard, skipped, or needs its second day
   var PASSED = 0.45;      // ... and while there is one he was moved past and never met
   var DAY_DOWN = 3;       // once placed, he falls at most this many steps in one day, whatever goes wrong
+  /* A save from the version before the level finder (P.im: the days he has answered in this topic since it was opened here,
+     [] at first, gone when he is settled). In the old game his class stopped him, so his old answers say little about where
+     he belongs: he starts on the step he stood on, and only answers given here move him. */
+  var CAME_DAYS = 3;      // his first days here ...
+  var CAME_DOWN = 1;      // ... he moves at most this many steps down in a day (then DAY_DOWN, as everybody)
+  var CAME_UP = 3;        // ... and at most this many up. That one goes on, so nothing is let loose on the fourth day:
+  var CAME_HOLD = 5;      // ... for this many days, and then until a morning when his answers and his step agree
   var PASSED_MAX = 2;     // ... at most this many asked without a showing at one sitting
   var SAME = 3;           // questions of one kind in a row, then another kind he knows (2026-12-27: one kind came 8 times in a row)
   var LEAP = 6;           // steps he may move after one answer while he is being placed
@@ -282,6 +289,7 @@
   function replace(P, power, grade, L) {
     P.si = startIndex(power, grade, L); P.sid = sidOf(power, P.si, L);
     P.pl = 0; P.run = 0; P.m = 0; P.j = jumpFor(power, grade, L); P.le = [];
+    delete P.im;   // placed anew: no longer the old save's step
   }
   // slice 11: by-heart entry lookup and whether a pair has been right at least once (shared with heartPool)
   function bhEntry(st, set, pair) { var B = st.bh && st.bh[set]; return B && B[pair] ? B[pair] : null; }
@@ -318,7 +326,7 @@
     var grade = clamp(opts.grade | 0, 0, 5);
     var seed = opts.seed != null ? opts.seed : (Date.now() ^ Math.floor(Math.random() * 1e9));
     var lang = LANGS.indexOf(opts.lang) >= 0 ? opts.lang : 'da';
-    var st = { v: 1, pv: PV, s4: 1, s8: 1, rng: seed >>> 0, n: 0, grade: grade, lang: lang, p: {}, off: START_OFF.slice(), sh: {}, cb: [], rc: [], hj: { m: 0, t: {}, rc: [], ft: [], up: 0 }, s10: 1, s11: 1, s14: 1, s14p: [], s14m: [], s17: 1, s17p: [], s17m: [], s15: 1, s15p: [], s15m: [], bh: {} };
+    var st = { v: 1, pv: PV, s4: 1, s8: 1, rng: seed >>> 0, n: 0, grade: grade, lang: lang, p: {}, off: START_OFF.slice(), sh: {}, cb: [], rc: [], hj: { m: 0, t: {}, rc: [], ft: [], up: 0 }, lf: 1, s10: 1, s11: 1, s14: 1, s14p: [], s14m: [], s17: 1, s17p: [], s17m: [], s15: 1, s15p: [], s15m: [], bh: {} };
     HARD.forEach(function (p) { st.p[p] = freshPower(p, grade, lang); });
     TOPICS.forEach(function (t) { st.hj.t[t] = 0; });
     // A new class 0 player meets each game of the class 0 pack early (slice 4, pass mark point 1): one visit to each
@@ -595,10 +603,14 @@
         // the learning system's record per step: his last answers (q) and the last day he was right (ld). An old save
         // starts from the answers it has
         if (!P.q || typeof P.q !== 'object') { P.q = {}; Object.keys(P.h || {}).forEach(function (id) { if ((P.h[id] || []).length) P.q[id] = P.h[id].slice(-M.LAST); }); }
-        // the answers his level is worked out from: an old save starts from the last ones it has, easiest step first
-        if (!Array.isArray(P.le)) { P.le = []; ladder(p, st.lang).forEach(function (s) { ((P.q || {})[s.id] || []).forEach(function (x) { G.Engine.level.note(P.le, s.id, x); }); }); }
+        // the answers his level is worked out from: an old save has none in the order they were given, so it starts empty,
+        // on the step he stood on (P.im, see CAME_DAYS). A save without the mark st.lf is an old save whatever its log holds:
+        // one opened in a level finder before the mark has a log rebuilt easiest first
+        if (!Array.isArray(P.le) || !st.lf) { P.le = []; if (P.a > 0) P.im = []; else delete P.im; }
+        if (P.im != null && !Array.isArray(P.im)) delete P.im;
         if (!P.ld || typeof P.ld !== 'object') { P.ld = {}; Object.keys(P.d || {}).forEach(function (id) { var d = P.d[id] || []; if (d.length) P.ld[id] = d[d.length - 1]; }); }
       });
+      st.lf = 1;
       // slice 14: the mark runs on the step the save stands on, before any placement below can move him
       if (!st.s14) migrate14(st);
       if (!st.s15) migrate15(st);
@@ -1418,9 +1430,30 @@
           tgt = targetIndex(task.power, gp, st.lang), top = placing ? ceilingIndex(task.power, gp, st.lang) : topOf(task.power);
         // where he stood when the day began: a tired evening takes him at most DAY_DOWN steps back (dy: the day and
         // that step's id; a new placement or another ladder starts it again)
-        var was = P.si, hWas = Object.assign({}, P.h), dayStep = Array.isArray(P.dy) && P.dy[0] === today && !placing ? stepById(task.power, P.dy[1]) : null;
-        if (placing) delete P.dy;
+        var was = P.si, hWas = Object.assign({}, P.h), dayStep = Array.isArray(P.dy) && P.dy[0] === today && (!placing || P.im) ? stepById(task.power, P.dy[1]) : null;
+        if (P.im && P.im[P.im.length - 1] !== today) {
+          // the limit goes the first morning, CAME_HOLD days on, when his answers no longer place him far over his step
+          if (P.im.length >= CAME_HOLD && !placing && aim != null && aim < P.si + FAR) delete P.im;
+          else { P.im.push(today); if (P.im.length > CAME_HOLD) P.im.splice(0, P.im.length - CAME_HOLD); }
+        }
+        if (placing && !P.im) delete P.dy;
         else if (!dayStep && cur) { P.dy = [today, cur.id]; dayStep = { index: was }; }
+        var came = P.im && dayStep, dayDown = came ? (P.im.length <= CAME_DAYS ? CAME_DOWN : DAY_DOWN) : placing ? Infinity : DAY_DOWN;
+        // an old save's way up: how many of `up` steps he takes. Never past the day's limit, never onto a step that would
+        // hold him, and into a higher class only by the staircase (one step, on answers given here)
+        function comeUp(up, stairs) {
+          if (!came || up <= 0) return up;
+          var room = dayStep.index + CAME_UP - P.si, own = Math.max(steps[P.si].grade, placing ? gp : 0), n = 1;
+          if (stairs) {   // the next step, past the new ones an old save was already past, however many (on his first move of the day)
+            while (P.si + n < steps.length && skip14(task.power, P.si + n)) n++;
+            return steps[P.si + n] && (n <= room || room === CAME_UP) ? n : 0;
+          }
+          for (n = Math.min(up, room); n > 0; n--) {
+            var s = steps[P.si + n];
+            if (s && s.grade <= own && !skip14(task.power, P.si + n) && !(s.heart && !heartAllRight(s))) return n;
+          }
+          return 0;
+        }
         if (task.visit) { /* a review: his answer counts on that step, and moves him nowhere */ }
         else if (cur && task.step === cur.id) {
           var up = 0, down = 0;
@@ -1439,10 +1472,12 @@
             if (placing) down = P.m >= 2 && P.le.length >= 3 ? Math.max(1, Math.min(P.si - aim, LEAP)) : 1;   // one slip is one step
             else if (aim <= P.si - FAR && h.slice(-3).filter(function (x) { return !x; }).length >= 2) down = Math.min(P.si - aim, HOP);
           }
+          up = comeUp(up, false);
           if (!placing && !up && !down) {
             // The staircase rule in engine/ladder.js, in every topic: 8 of 10 or 6 in a row up one step, 3 of 5 down one.
-            var v = G.Engine.ladder.verdict(h);
-            if (v === 'up') up = 1; else if (v === 'down') down = 1;
+            // For a child from an old save only answers given here count.
+            var v = G.Engine.ladder.verdict(P.im ? h.slice(-Math.max(1, P.le.filter(function (x) { return x[0] === cur.id; }).length)) : h);
+            if (v === 'up') up = comeUp(1, true); else if (v === 'down') down = 1;
           }
           // the pairs he learns by heart: he stays until all are right, unless his answers place him well past them
           // (the by-heart checks still ask them)
@@ -1453,7 +1488,7 @@
           }
           up = Math.max(0, Math.min(up, top - P.si));
           // a leap never stops on a by-heart step, which would hold him there
-          if (up > 1) {
+          if (up > 1 && !came) {
             var holds = function (n) { var s = steps[P.si + n]; return !!s && ((!!s.heart && !heartAllRight(s)) || skip14(task.power, P.si + n)); }, on = up;
             while (P.si + on < top && holds(on)) on++;
             while (up > 1 && holds(up)) up--;
@@ -1474,6 +1509,7 @@
           var two = P.le.slice(-3), miss2 = two.filter(function (x) { return !x[1]; }).length, hop = 0;
           if (!ft && aim <= P.si - FAR && miss2 >= 2) hop = -Math.min(P.si - aim, HOP);
           else if (ft && aim >= P.si + FAR && P.le.slice(-2).every(function (x) { return x[1]; }) && !(cur.heart && !heartAllRight(cur) && aim < P.si + 3)) hop = Math.min(aim - P.si, HOP);
+          if (hop > 0) hop = comeUp(hop, false);
           // never onto a by-heart step he has not finished, or a new step an old save was past: on past it, or else short of it
           var end = topOf(task.power), to = !hop ? P.si : clamp(P.si + hop, 0, end), dir = hop < 0 ? -1 : 1, on2 = to,
             held = function (i) { return (hop > 0 && !!steps[i].heart && !heartAllRight(steps[i])) || skip14(task.power, i); };
@@ -1481,9 +1517,9 @@
           if (!held(on2)) to = on2; else while (to !== P.si && held(to)) to -= dir;
           if (to !== P.si) { P.si = to; P.sid = steps[to].id; P.h[P.sid] = []; P.run = 0; out[hop > 0 ? 'stepUp' : 'stepDown'] = true; }
         }
-        if (dayStep && P.si < was && P.si < dayStep.index - DAY_DOWN) {
+        if (dayStep && P.si < was && P.si < dayStep.index - dayDown) {
           P.h[P.sid] = hWas[P.sid] || [];   // he does not get there: that step keeps its answers
-          to = Math.min(was, Math.max(0, dayStep.index - DAY_DOWN));
+          to = Math.min(was, Math.max(0, dayStep.index - dayDown));
           while (to > 0 && to < was && skip14(task.power, to)) to--;   // a new step an old save was past is no step of the fall
           P.si = to; P.sid = steps[to].id; if (to === was) out.stepDown = false; else P.h[P.sid] = [];
         }

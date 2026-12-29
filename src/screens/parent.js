@@ -49,11 +49,11 @@ window.G = window.G || {};
   G.i18n.add({
     da: { 'pa.write': 'Skriv til Steve', 'pa.fbHead': 'Skriv til Steve', 'pa.fbIntro': 'Ros, fejl, noget der var svært eller sjovt. Steve læser alt.',
       'pa.fbPh': 'Din besked', 'pa.fbSend': 'Send', 'pa.fbThanks': 'Tak! Beskeden bliver sendt.', 'pa.fbOff': '"Send spilledata" er slået fra under Lyd og skærm.',
-      'pa.fbNoSync': 'Denne udgave af spillet sender ikke beskeder.', 'pa.fbWho': 'Sendes som {name}, sammen med spilledata.',
+      'pa.fbNoSync': 'Denne udgave af spillet sender ikke beskeder.', 'pa.fbWho': 'Skriv ikke barnets navn.',
       'pa.voicePage': 'Hør stemmen' },
     en: { 'pa.write': 'Write to Steve', 'pa.fbHead': 'Write to Steve', 'pa.fbIntro': 'Praise, bugs, something hard or fun. Steve reads everything.',
       'pa.fbPh': 'Your note', 'pa.fbSend': 'Send', 'pa.fbThanks': 'Thank you! The note will be sent.', 'pa.fbOff': '"Send play data" is off under Sound and screen.',
-      'pa.fbNoSync': 'This copy of the game does not send notes.', 'pa.fbWho': 'Sent as {name}, with the play data.',
+      'pa.fbNoSync': 'This copy of the game does not send notes.', 'pa.fbWho': 'Do not write the child\'s name.',
       'pa.voicePage': 'Hear the voice' }
   });
   G.i18n.add({
@@ -120,26 +120,26 @@ window.G = window.G || {};
       goals: [['Klaret', 'Mindst tre svar: rigtigt i første forsøg på to forskellige dage, og højst én fejl i de sidste fem.'], ['Niveau', 'Stiger med ét for hvert klaret trin.'], ['Skal klares', 'Skal med, før klassetrinnet er klaret.'], ['Målene', 'Dækker det, spillet øver, ikke hele faget.'], ['Kilder', 'Fælles Mål og udkast til fagplaner, juni 2026. Vi har selv fordelt målene på klasser.']],
       steer: [['Klassetrin', 'Her starter barnet. Spillet går selv videre.'], ['Øv ekstra', 'Cirka hver anden opgave handler om det, til barnet har lært det.'], ['Spilletid', 'En kamp bliver altid spillet færdig.']],
       all: [['Fag for alle', 'Gælder alle børn her, også dem med deres eget valg.'], ['Øv ekstra for alle', 'Vælg det, I arbejder med nu. Kun børn omkring det klassetrin får det.']],
-      notes: [['Børnenes beskeder', 'Bliver på denne enhed. De slettes sammen med spilleren.'], ['Tommel ned', 'Så gemmes det også, hvad der skete på skærmen.'], ['Skriv som voksen', 'Hold to sekunder på Voksen på beskedkortet, og løs regnestykket. Så sendes din besked til Steve. Ved tommel ned følger det, der skete på skærmen, med.']],
+      notes: [['Børnenes beskeder', 'Bliver på denne enhed. De slettes sammen med spilleren.'], ['Tommel ned', 'Så gemmes det også, hvad der skete på skærmen.'], ['Skriv som voksen', function () { return 'Hold to sekunder på Voksen på beskedkortet, og løs regnestykket. ' + (sends() ? 'Så sendes din besked til Steve. Ved tommel ned følger det, der skete på skærmen, med.' : 'Din besked bliver på denne enhed.'); }]],
       sound: [['pa.voice', 'pa.aiVoice'], ['pa.nature', 'Naturen kan høres i lejren og på kortet, når musikken er til.'], ['pa.slips', 'pa.slipsNote'], ['pa.finish', 'pa.finishNote'], ['pa.ask', 'pa.askNote'], ['pa.line', 'pa.lineNote'], ['Midt i en kamp', 'Et nyt valg gælder fra den næste kamp.'],
         ['pa.guardian', 'pa.guardianNote'], ['pa.tree', 'pa.treeNote'], ['pa.data', 'pa.dataNote'], ['fbk.sw', 'Barnet kan give en tommel eller skrive. Det bliver på denne enhed.'], ['pa.offline', 'pa.offNote']],
-      write: [['Beskeden', 'Sendes sammen med spilledata.'], ['Hør stemmen', 'Alle sætninger, stemmen siger. Tryk "Lyder forkert" ved en, der er gal.']]
+      write: [['Beskeden', function () { return sends() ? 'Sendes sammen med spilledata.' : G.t(canSend() ? 'pa.fbOff' : 'pa.fbNoSync'); }], ['Hør stemmen', 'Alle sætninger, stemmen siger. Tryk "Lyder forkert" ved en, der er gal.']]
     },
     en: {
       overview: [['New', 'Right on the first try on two different days.'], ['Practising now', 'What the game gives most tasks in right now.'], ['Hard right now', 'Often wrong. It comes back until it holds.']],
       goals: [['Held', 'At least three answers: right on the first try on two different days, with at most one miss in the last five.'], ['Level', 'Goes up by one for every step held.'], ['Must hold', 'Needed before the class is passed.'], ['The goals', 'Cover what the game practises, not the whole subject.'], ['Sources', 'The Danish school goals and the draft plans of June 2026. The split into classes is our own.']],
       steer: [['Class', 'Where the child starts. The game moves on by itself.'], ['Extra practice', 'About every other task is about it, until the child has learned it.'], ['Time', 'A battle is always played to its end.']],
       all: [['Subject for everyone', 'For every child here, also those with a choice of their own.'], ['Extra practice for everyone', 'Pick what you work on now. Only children at about that class get it.']],
-      notes: [['The children\'s notes', 'Stay on this device. They are deleted with the player.'], ['Thumb down', 'Then what happened on the screen is kept too.'], ['Write as a grown-up', 'Hold Grown-up on the notes card for two seconds and solve the sum. Then your note is sent to Steve. With a thumb down, what happened on the screen goes with it.']],
+      notes: [['The children\'s notes', 'Stay on this device. They are deleted with the player.'], ['Thumb down', 'Then what happened on the screen is kept too.'], ['Write as a grown-up', function () { return 'Hold Grown-up on the notes card for two seconds and solve the sum. ' + (sends() ? 'Then your note is sent to Steve. With a thumb down, what happened on the screen goes with it.' : 'Your note stays on this device.'); }]],
       sound: [['pa.voice', 'pa.aiVoice'], ['pa.nature', 'Nature can be heard in the camp and on the map while the music is on.'], ['pa.slips', 'pa.slipsNote'], ['pa.finish', 'pa.finishNote'], ['pa.ask', 'pa.askNote'], ['pa.line', 'pa.lineNote'], ['In a battle', 'A new choice counts from the next battle.'],
         ['pa.guardian', 'pa.guardianNote'], ['pa.tree', 'pa.treeNote'], ['pa.data', 'pa.dataNote'], ['fbk.sw', 'The child can give a thumb or type. It stays on this device.'], ['pa.offline', 'pa.offNote']],
-      write: [['The note', 'Is sent with the play data.'], ['Hear the voice', 'Every sentence the voice says. Tap "Sounds wrong" on one that is wrong.']]
+      write: [['The note', function () { return sends() ? 'Is sent with the play data.' : G.t(canSend() ? 'pa.fbOff' : 'pa.fbNoSync'); }], ['Hear the voice', 'Every sentence the voice says. Tap "Sounds wrong" on one that is wrong.']]
     }
   };
   INFO.da.allgoals = INFO.da.goals; INFO.en.allgoals = INFO.en.goals;
   function infoCard(tab, title) {
     var o = overlay(title), head = G.el('div', 'gu-pophead', '<div><h2>' + title + '</h2></div>'), list = G.el('dl', 'gu-info');
-    function say(v) { return /^(pa|fbk)\.[a-zA-Z]+$/.test(v) ? G.t(v === 'pa.dataNote' && !canSend() ? 'pa.dataNone' : v) : v; }
+    function say(v) { return typeof v === 'function' ? v() : /^(pa|fbk)\.[a-zA-Z]+$/.test(v) ? G.t(v === 'pa.dataNote' && !canSend() ? 'pa.dataNone' : v) : v; }
     head.appendChild(button('gu-x', G.icon('close'), 'info-close', o.close)).setAttribute('aria-label', G.t('gu.close'));
     (INFO[G.lang] || INFO.en)[tab].forEach(function (x) { if ((x[0] === 'pa.tree' && !G.screensNew) || !G.offered({ 'pa.line': 'lineTurns', 'pa.guardian': 'guardian', 'pa.tree': 'tree' }[x[0]])) return; list.appendChild(G.el('dt', '', esc(say(x[0])))); list.appendChild(G.el('dd', '', esc(say(x[1])))); });
     o.box.classList.add('is-info'); o.box.appendChild(head); o.box.appendChild(list);
@@ -150,30 +150,42 @@ window.G = window.G || {};
   var esc = function (s) { return G.esc ? G.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function cleanName(v) { return String(v || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX); }
 
-  // ---------- the gate: one from the 6 to 9 times tables, which most of the children who play can not do yet. Also in front of a grown-up's note (src/feedback.js) ----------
-  function gate(root, onOpen) {
-    var a = 6 + G.rand(4), b = 6 + G.rand(4), typed = '';
+  // ---------- the gate: one from the 6 to 9 times tables, which most of the children who play can not do yet ----------
+  function timesTable() { var a = 6 + G.rand(4), b = 6 + G.rand(4); return { q: a + ' × ' + b, a: a * b }; }
+  // In front of a grown-up's note (src/feedback.js, and the field of "Skriv til Steve" below), which leaves the tablet: percent, which school teaches after class 3 and
+  // which can not be counted out on fingers. Always 20 %, which the game itself does not teach (it has 25 and 50)
+  function percent() { var n = 11 + G.rand(39); return { q: '20 % ' + (G.lang === 'da' ? 'af ' : 'of ') + n * 10, a: n * 2 }; }
+  // A wrong answer there costs 3 seconds, also when the question is closed and opened again. On the real clock: under the
+  // notes card the game's own stands still
+  var restTill = 0;
+  function gate(root, onOpen, make) {
+    make = make || timesTable;
+    var sum = make(), typed = '', slow = make === percent;
     var box = G.el('div', 'gate panel pop-in');
     box.appendChild(G.el('div', 'gate-head h', G.icon('lock') + G.t('pa.gate')));
     var q = G.el('div', 'gate-q num'); box.appendChild(q);
     box.appendChild(G.el('div', 'gate-note', G.t('pa.gateQ')));
     var pad = G.el('div', 'keypad');
-    function show() { q.innerHTML = a + ' × ' + b + ' = <span class="gate-ans">' + (typed || '?') + '</span>'; }
+    function show() { q.innerHTML = sum.q + ' = <span class="gate-ans">' + (typed || '?') + '</span>'; }
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].forEach(function (k) {
       var key = G.el('button', 'btn key' + (k === 'ok' ? ' btn-green' : ''), k === 'del' ? G.icon('del') : k === 'ok' ? G.icon('check') : k);
       key.dataset.act = 'key-' + k;
       G.tap(key, function () {
+        if (pad.inert) return;
         if (k === 'del') typed = typed.slice(0, -1);
         else if (k === 'ok') {
-          if (+typed === a * b) { onOpen(); return; }
+          if (+typed === sum.a) { onOpen(); return; }
           box.classList.remove('nope'); void box.offsetWidth; box.classList.add('nope');
-          a = 6 + G.rand(4); b = 6 + G.rand(4); typed = '';
+          sum = make(); typed = '';
+          if (slow) { restTill = Date.now() + 3000; rest(); }
         } else if (typed.length < 3) typed += k;
         show();
       });
       pad.appendChild(key);
     });
     box.appendChild(pad);
+    function rest() { var ms = restTill - Date.now(), on = ms > 0; pad.inert = on; pad.classList.toggle('is-resting', on); if (on) G.clock.real.setTimeout(rest, ms); }
+    if (slow) rest();
     show();
     root.appendChild(box);
     return box;
@@ -772,7 +784,18 @@ window.G = window.G || {};
     body.appendChild(box);
   }
 
-  // slice 9: a note to Steve. It becomes one play data row (kind feedback, data.text), under the player who is open.
+  // the percent question over the page, before a grown-up's first word to Steve in this visit
+  function askPercent(yes) {
+    var root = S.root, pg = root.querySelector('.pa-page'), over = G.el('div', 'fbk-gate pa-gate');
+    if (!pg || root.querySelector('.pa-gate')) return;
+    function away() { over.remove(); pg.inert = false; }
+    var x = button('btn btn-round fbk-close', G.icon('close'), 'write-gate-close', away); x.setAttribute('aria-label', G.t('gu.close'));
+    G.grownGate(over, function () { away(); yes(); }).appendChild(x);
+    over.addEventListener('keydown', function (e) { if (e.key === 'Escape') away(); });
+    pg.inert = true; root.appendChild(over); x.focus({ preventScroll: true });
+  }
+
+  // slice 9: a note to Steve. It becomes one play data row (kind feedback, data.text), with no player at all and only its day.
   function writeTab(body) {
     var box = G.el('div', 'fb-box');
     box.appendChild(G.el('div', 'fb-head h', G.t('pa.fbHead')));
@@ -784,6 +807,12 @@ window.G = window.G || {};
     var send = G.el('button', 'btn btn-gold fb-send is-off', G.icon('check') + '<span>' + G.t('pa.fbSend') + '</span>');
     send.type = 'button'; send.dataset.act = 'feedback-send';
     function text() { return area.value.trim(); }
+    // closed until the percent question is answered, once for each visit to the page
+    area.readOnly = !S.mayWrite;
+    area.addEventListener('focus', function () {
+      if (S.mayWrite) return;
+      area.blur(); askPercent(function () { S.mayWrite = true; area.readOnly = false; area.focus({ preventScroll: true }); });
+    });
     area.addEventListener('input', function () {
       if (area.value.length > FB_MAX) area.value = area.value.slice(0, FB_MAX);
       count.textContent = area.value.length + ' / ' + FB_MAX;
@@ -791,7 +820,7 @@ window.G = window.G || {};
       status.textContent = ''; status.className = 'fb-status';
     });
     G.tap(send, function () {
-      if (off || noSync || !text()) return;
+      if (off || noSync || !S.mayWrite || !text()) return;
       var row = null;
       try { row = G.playlog.log('feedback', { text: area.value.slice(0, FB_MAX) }); } catch (e) { console.error(e); }
       if (!row) return;
@@ -802,7 +831,7 @@ window.G = window.G || {};
     if (off || noSync) {
       area.disabled = true; box.classList.add('is-off');
       status.textContent = G.t(off ? 'pa.fbOff' : 'pa.fbNoSync'); status.className = 'fb-status is-off';
-    } else foot.appendChild(G.el('span', 'set-note fb-who', esc(G.t('pa.fbWho', { name: G.profileName(G.profile, G.slot) }))));
+    } else foot.appendChild(G.el('span', 'set-note fb-who', esc(G.t('pa.fbWho'))));
     box.appendChild(area);
     foot.appendChild(count); foot.appendChild(send);
     box.appendChild(foot); box.appendChild(status);
@@ -872,7 +901,7 @@ window.G = window.G || {};
     G.go(G.profile ? 'camp' : 'title');
   }
 
-  G.grownGate = gate;
+  G.grownGate = function (root, onOpen) { return gate(root, onOpen, percent); };
   G.screens.parent = {
     enter: function (root, params) {
       // with no open player only the title's "Ret spillere" may come here

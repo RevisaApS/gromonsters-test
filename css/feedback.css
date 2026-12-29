@@ -31,6 +31,10 @@
 .fbk-close{position:absolute;right:20px;top:20px;width:72px;height:72px;font-size:30px}
 .fbk-gate{position:absolute;inset:0;z-index:5;background:rgba(3,6,15,.72)}
 .fbk-close .ico{width:32px;height:32px}
+.fbk-gate .gate-q{font-size:46px;line-height:70px;white-space:nowrap}
+.fbk-gate .gate-ans{min-width:90px}
+.fbk-gate .keypad.is-resting{opacity:.35}
+.pa-gate{z-index:40}
 .fbk-who{position:absolute;left:20px;top:20px;height:64px;padding:0 18px 0 14px;display:flex;align-items:center;gap:10px;border-radius:999px;border:3px solid var(--line);background:rgba(0,0,0,.35);
   color:var(--paper);cursor:pointer;overflow:hidden;text-align:left;font-family:var(--body)}
 .fbk-who > *{position:relative}

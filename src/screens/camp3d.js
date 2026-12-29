@@ -1,18 +1,18 @@
-/* The touchable camp, a test (28 December 2026). Off for everybody: only on this Mac and on the test address, with ?try=new-camp-3d (and &day=1, 7
-   or 30) or ?camp=3d. The brief and how it is made: design/day-2026-12-28/camp-test/plan.md.
+/* The camp by the fire: the game's camp since 29 December 2026 (G.fireCamp in core.js; ?camp=old shows the tree house). It shows the child's
+   own team from the save, and what a day brings is in camp3d-day.js. ?try=new-camp-3d (&day=1, 7 or 30), only on this Mac and on the test
+   address, still opens the test of 28 December: made-up things to place and the story book. How it is made: design/day-2026-12-28/camp-test/plan.md.
 
    No real-time 3D: pictures rendered in the look of the 3D GroMonsters (assets/camp3d/), each its own layer. A real camera
    gliding sideways over flat ground moves each spot by how near it is, which is a straight skew of the ground picture and a
    plain shift of whatever stands on it. So feet stay on the grass, and every frame only writes transform and opacity.
 
    The team is the child's real one: a swap sets p.team and calls G.save(), as today's camp does. What stands and hangs here is
-   not saved. S.things has the format of p.treeThings (screens/tree.js): { id, from, at, fresh }, and one that stands in
+   not saved: the real camp only reads p.treeThings, and only where "What I can now" is on. S.things has the format of p.treeThings (screens/tree.js): { id, from, at, fresh }, and one that stands in
    the camp has an extra, optional pos: { x, y }. from: skill, chest, book, win, region or game. */
 window.G = window.G || {};
 (function () {
   'use strict';
   var G = window.G, qs = new URLSearchParams(location.search);
-  if (!G.testPlace) return;   // this Mac and the test address (core.js); its files are not in a normal publish at all
   var DIR = 'assets/camp3d/', ART = Object.assign({ square: [390, 390] }, G.CAMP3D_ART);
   var W = 1280, H = 800, YH = 330, YF = 700;         // the horizon, and the front row where a thing has its full size
   var YAW = 64, NEAR = 150;                          // how far the camera moves the far and the near end of the ground
@@ -20,7 +20,12 @@ window.G = window.G || {};
   var SEAT = { x: 318, y: 742 }, BENCH = { x: 1012, y: 548 };
   var REST = [{ x: 330, y: 743, up: 186, w: 316 }, { x: 938, y: 549, up: 64, w: 182 }, { x: 1082, y: 549, up: 64, w: 186 }];
   var LEFT = -.7;                                    // the camera's end to the left: there the picture of the tree ends
-  function bulk(t) { return t.id === 'crabbi' ? .86 : 1; }   // the round one looks bigger than it is
+  // the size of its form: a grown one is a little larger, the next form larger still. S.was: how one looked before the battle, until it is told
+  function stature(base) { var w = S.was[base]; return form(base) !== base ? 1.16 : G.isGrown && G.profile && G.isGrown(base) && !(w && w.small) ? 1.08 : 1; }
+  // one without a sitting picture stands calmly in its square one (data/camp3d-box.js): made as large as the sitting ones
+  function boxOf(f) { return (G.CAMP3D_BOX || {})[f] || [60, 90, 940, 910, 300, 700]; }
+  function fit(f) { var b = boxOf(f); return ART[f + '-sit'] ? 1 : Math.min(372 / (b[2] - b[0]), 400 / (b[3] - b[1]), 390 * 1.5 / 1000) * 1000 / 390; }
+  function bulk(t) { return (t.id === 'crabbi' ? .86 : 1) * fit(t.id) * stature(t.base); }   // the round one looks bigger than it is
   var NOTES = { shell: 60, star: 64, acorn: 55, cone: 57, crystal: 76, feather: 72, flake: 79, lava: 48, bell: 67, leaf: 62 };
   // seven hooks along the whole branch (in the picture of the tree): one by the trunk, six from the fighter's ear to the end; none before the fighter or the door
   var HOOK = [[330, 270], [617, 290], [706, 252], [795, 240], [882, 266], [970, 252], [1052, 262]];
@@ -44,7 +49,7 @@ window.G = window.G || {};
   var DAYS = { 1: { things: [], offer: ['post', 'mush', 'flag'] }, 7: { things: WEEK, offer: ['swing', 'pond', 'nest'] }, 30: { things: MONTH, offer: ['wheel', 'drum', 'glow'] } };
 
   var FRONT = YH + (H - YH) * 2 / 3;                 // from here down is the front third of the ground
-  var kept = null, gift = qs.get('chest') !== '0';   // kept: his things while the page is open. gift: is there something to open (&chest=0: nothing)
+  var home = { real: true, things: [] }, kept = null, gift = qs.get('chest') !== '0';   // kept: his things while the page is open. gift: is there something to open (&chest=0: nothing)
   var S = null, signN = 0, tentN = 0;   // signN: the way sign has two answers, one for every other visit; one clear tap is still the way out
   function el(c, p) { var e = document.createElement('div'); e.className = c; if (p) p.appendChild(e); return e; }
   function pic(n, c, p) { var i = new Image(); i.className = c || ''; i.draggable = false; i.alt = ''; i.src = /\//.test(n) ? n : DIR + n + '.webp'; if (p) p.appendChild(i); return i; }
@@ -78,7 +83,7 @@ window.G = window.G || {};
   function put(t) {
     var s = t.k * size(t.y) * (t.big || 1), x = t.x + shift(t.y), y = t.y + rise(t.y), half = t.art[0] * s * .5 + 70 * s, away = !t.held && !!t.item && (x + half < 0 || x - half > W);
     if (away !== t.away) { t.away = away; t.el.style.display = away ? 'none' : ''; } if (away) return;
-    t.el.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) scale(' + s.toFixed(4) + ')';
+    t.el.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) scale(' + (s * (t.wide || 1)).toFixed(4) + ',' + s.toFixed(4) + ')';
   }
   function byFire(x) { return Math.abs(x - FIRE.x) < 280; }
   // a GroMonster near the fire is always behind it, also in a hand: nobody goes through or in front of the flames
@@ -151,13 +156,29 @@ window.G = window.G || {};
   function small(id) { return (G.creatureThumb && G.creatureThumb(id)) || G.creatureImg(id); }
 
   /* ---------- the GroMonsters ---------- */
-  function form(id) { return G.profile && G.formId && G.formId(G.profile, id) || id; }
+  function form(id) { var w = S && S.was[id]; return w && w.form || G.profile && G.formId && G.formId(G.profile, id) || id; }
   // how far its feet are above the bottom edge of its picture (390 wide)
-  function sinkOf(f) { var c = (window.CAST_FEET || {})[f]; return f === 'crabbi' ? 34 : ART[f + '-sit'] ? 0 : (1 - (c && c.length ? Math.max.apply(null, c.map(function (q) { return q[1]; })) : .9)) * 390 + 8; }
+  function sinkOf(f) { return f === 'crabbi' ? 34 : ART[f + '-sit'] ? 0 : (1000 - boxOf(f)[3]) * .39 + 7; }
   function shade(src, p) { var e = el('c3-shade', p); e.style.webkitMaskImage = e.style.maskImage = 'url(' + src + ')'; return e; }   // a flat cool colour in the shape of the picture; it never changes shape, so it is drawn once
+  // the fire on one that has no picture of its own for it: warm on the side to the fire, drawn once. And its shadow
+  function painted(cls, src, p, draw) { var c = document.createElement('canvas'), im = new Image(); c.width = c.height = 260; c.className = cls; p.appendChild(c); im.onload = function () { var z = c.getContext('2d'); z.imageSmoothingQuality = 'high'; draw(z, im); }; im.src = src; return c; }
+  function fireOn(z, im) {
+    var n = 260, g = z.createLinearGradient(0, 0, n, n * .25); z.drawImage(im, 0, 0, n, n); z.globalCompositeOperation = 'source-in'; g.addColorStop(.3, 'rgba(255,146,48,0)'); g.addColorStop(.62, 'rgba(255,146,48,.3)'); g.addColorStop(.9, 'rgba(255,160,64,.62)'); z.fillStyle = g; z.fillRect(0, 0, n, n);
+    var c = document.createElement('canvas'), y = c.getContext('2d'); c.width = c.height = n; y.drawImage(im, 0, 0, n, n); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#ffb25a'; y.fillRect(0, 0, n, n); y.globalCompositeOperation = 'destination-out'; y.filter = 'blur(3px)'; y.drawImage(im, -9, 3, n, n); y.drawImage(im, -9, 3, n, n);
+    z.globalCompositeOperation = 'source-over'; z.globalAlpha = .8; z.drawImage(c, 0, 0);
+  }
+  function dark(z, im) { z.filter = 'blur(3px)'; z.drawImage(im, 0, 0, 260, 260); z.filter = 'none'; z.globalCompositeOperation = 'source-in'; z.fillStyle = '#050a18'; z.fillRect(0, 0, 260, 260); }
+  // the large picture only for the one on the stump, when it is there; until then, and for the small ones, the small picture
+  function sharpen(t) { if (t.own || t.sharp || t.slot !== 0) return; t.sharp = true; var im = new Image(); im.onload = function () { t.img.src = im.src; }; im.src = G.creatureImg(t.id); }
   function monster(base, slot) {
     var id = form(base), own = !!ART[id + '-sit'], o = { art: own ? id + '-sit' : 'square', pic: own ? null : small(id), shadow: own ? null : 0, w: 322, x: 0, y: 0, key: 'mon', glow: own, foot: .62, above: 2, hit: .8 };
     var t = thing(o); t.id = id; t.base = base; t.sink = sinkOf(id); t.cool = [shade(own ? DIR + id + '-sit.webp' : small(id), t.b)]; t.el.classList.add('c3-mon');
+    t.own = own; t.hit.dataset.sfx = 'none';
+    if (!own) {
+      var q = boxOf(id), off = ((q[4] + q[5]) / 2 - 500) * .39, src = small(id); t.b.style.left = -195 - off + 'px'; t.img.onerror = function () { t.img.onerror = null; t.img.src = G.creatureImg(id); };
+      t.g = painted('c3-full c3-lit', src, t.b, fireOn); t.sh = painted('c3-shadow', src, t.el, dark); t.el.insertBefore(t.sh, t.b);
+      t.sh.style.cssText = 'position:absolute;width:390px;height:390px;left:' + (-195 - off) + 'px;top:-390px;transform-origin:50% ' + (390 - t.sink) + 'px';
+    }
     if (own) { var c = pic(id + '-sit_c', 'c3-full c3-cool', t.b); t.cool.push(c); t.b.insertBefore(c, t.g); t.blink = pic(id + '-blink', 'c3-full c3-face', t.b); t.laugh = pic(id + '-laugh', 'c3-full c3-face', t.b); t.b.insertBefore(t.blink, t.cool[0]); t.b.insertBefore(t.laugh, t.cool[0]); }
     t.breath = t.b; t.slot = slot; sit(t, REST[slot]); return t;
   }
@@ -167,9 +188,11 @@ window.G = window.G || {};
     var fy = t.up / s; t.contact.style.transform = 'translateY(' + (t.seated ? 0 : fy).toFixed(1) + 'px) scale(' + (t.seated ? .9 : clamp(1.1 - t.up / 260, .5, 1)) + ')';
     if (t.sh) { t.sh.style.opacity = t.seated ? 0 : .5; }
   }
-  function sit(t, r) { t.x = r.x; t.y = r.y; t.up = r.up; t.k = r.w / 390 * bulk(t); t.up = r.up - t.sink * t.k; t.seated = true; t.flip = t.x > FIRE.x ? -1 : 1; light(t); t.sh && (t.sh.style.transform = 'matrix(1,0,' + (-t.shx * t.flip).toFixed(3) + ',' + (-t.shy).toFixed(3) + ',0,0)'); tone(t); pose(t); }
+  // the stump is as broad as the one on it needs: a large one with four long legs stands on it too, not in the air beside it
+  function perch(t) { var f = t.own ? 0 : (boxOf(t.id)[5] - boxOf(t.id)[4]) * .39 * t.k, w = clamp(f / 176, 1, 1.32); if (f > 176 * w) t.k *= 176 * w / f; if (S.seat && S.seat.wide !== w) { S.seat.wide = w; put(S.seat); } }
+  function sit(t, r) { t.hit.dataset.act = 'team-' + t.slot; sharpen(t); t.x = r.x; t.y = r.y; t.up = r.up; t.k = r.w / 390 * bulk(t); if (r === REST[0]) perch(t); t.up = r.up - t.sink * t.k; t.seated = true; t.flip = t.x > FIRE.x ? -1 : 1; light(t); t.sh && (t.sh.style.transform = 'matrix(1,0,' + (-t.shx * t.flip).toFixed(3) + ',' + (-t.shy).toFixed(3) + ',0,0)'); tone(t); pose(t); }
   function tone(t) { var d = Math.sqrt(Math.pow(t.x - FIRE.x, 2) + Math.pow((t.y - FIRE.y) * 2.4, 2)); t.warm = t.slot === 0 && t.seated ? .84 : clamp(1.05 - d / 420, .22, 1); var c = t.slot === 0 && t.seated ? 0 : clamp(d / 420 - .2, 0, .5); t.cool.forEach(function (e, i) { e.style.opacity = (i ? c : c * .5).toFixed(3); }); }
-  function face(t, f, ms) { if (!t.laugh) return; clearTimeout(t.faceT); t.laugh.style.opacity = f === 'laugh' ? 1 : 0; t.blink.style.opacity = f === 'blink' ? 1 : 0; if (f && ms) t.faceT = setTimeout(function () { face(t, null); }, ms); }
+  function face(t, f, ms) { if (!t.laugh) return; if (S.asleep) { f = 'blink'; ms = 0; } clearTimeout(t.faceT); t.laugh.style.opacity = f === 'laugh' ? 1 : 0; t.blink.style.opacity = f === 'blink' ? 1 : 0; if (f && ms) t.faceT = setTimeout(function () { face(t, null); }, ms); }
   var MON = [
     function (t) { face(t, 'laugh', 1100); anim(t.b, hop(60), 720); cry(t.id); },
     function (t) { face(t, 'laugh', 1300); anim(t.b, [0, -7, 7, -7, 7, -5, 4, 0].map(function (r) { return { transform: 'rotate(' + r + 'deg) scale(1.02,.98)' }; }), 900); G.sfx('pick'); var p = at(t, .55, .2); burst('heart', p.x, p.y, 5, { from: 3.9, arc: 1.6, r: 90, up: 30 }); later(function () { cry(t.id); }, 160); },
@@ -205,16 +228,18 @@ window.G = window.G || {};
     t.k = REST[0].w / 390 * bulk(t) * size(t.y) * 1.05; t.flip = t.x > FIRE.x ? -1 : 1; light(t); tone(t); pose(t);
   }
   function cheer(a) {
-    G.sfx('win'); S.mon.forEach(function (m, i) { later(function () { face(m, 'laugh', 1300); anim(m.b, hop(m === a ? 70 : 34), 720); }, i * 110); });
+    G.sfx('win'); S.mon.forEach(function (m, i) { later(function () { face(m, 'laugh', 1300); anim(m.b, hop(m === a ? 70 : 34), 720); }, i * 110); }); if (S.life && G.creatures[a.id]) G.say(G.creatures[a.id].name + '. ' + G.t('team.ready'), { cut: true });
     var p = at(a, .5, .3); burst('star', p.x, p.y, 14, { r: 170, up: 40 }); wave(S.seat); stoke(.7);
   }
   function wave() { anim(S.pennant.b, [0, -7, 9, -6, 5, -2, 0].map(function (v) { return { transform: 'skewX(' + v + 'deg)' }; }), 1300); }
   function teamNow() { return [0, 1, 2].map(function (i) { var m = S.mon.filter(function (q) { return q.slot === i; })[0]; return m ? m.base : null; }); }
-  function keepTeam() { if (G.profile) { G.profile.team = teamNow(); G.save(); } }   // the same two steps as setTeam in screens/camp.js; a region it opens is told after the next battle
+  // the same steps as setTeam in screens/camp.js: the team, what it opens, one save. In the real camp a place it opens is told at once
+  function saveTeam(team, ms) { var p = G.profile; if (!p) return; p.team = team; var opened = G.openRegions(p); G.save(); if (S.life && opened.length) later(function () { S.life.swapped(opened); }, ms); }
+  function keepTeam() { saveTeam(teamNow(), 2600); }
   // a soft light runs from one place to another, once
   function glide(p, a, b) { for (var i = 0; i < 3; i++) (function (h, k) { function m(q, s) { return 'translate3d(' + (q.x - 90) + 'px,' + (q.y - 90) + 'px,0) scale(' + s * k + ')'; } var c = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 90 }, n = anim(h, [{ transform: m(a, .5), opacity: 0 }, { transform: m({ x: a.x * .8 + c.x * .2, y: a.y * .7 + c.y * .3 }, 1), opacity: 1, offset: .2 }, { transform: m(c, 1), opacity: 1, offset: .5 }, { transform: m({ x: b.x * .8 + c.x * .2, y: b.y * .7 + c.y * .3 }, 1), opacity: 1, offset: .8 }, { transform: m(b, 1.6), opacity: 0 }], { duration: 1700, delay: i * 90, easing: 'ease-in-out', fill: 'both' }); function off() { h.remove(); } if (n) n.onfinish = off; else off(); })(pic('halo', 'c3-glide', p), 1 - i * .25); }
   function guide() { // from the bench to the stump: a tap on a small one is the way
-    var f = fighter(), a = S.mon.filter(function (m) { return m.slot > 0; })[0]; if (!f || !a || S.mon.some(function (m) { return m.busy || m.held; }) || S.hold || S.choices || S.wait || open()) return false;
+    var f = fighter(), a = S.mon.filter(function (m) { return m.slot > 0; })[0]; if (!f || !a || S.mon.some(function (m) { return m.busy || m.held; }) || S.hold || S.choices || S.wait || open() || busy()) return false;
     anim(a.b, hop(22), 620); glide(S.air, at(a, .5, .5), at(f, .5, .6)); later(function () { if (S.hold) return; anim(S.seatHalo, [{ opacity: 0, transform: 'scale(.9)' }, { opacity: .9, transform: 'scale(1.05)' }, { opacity: 0, transform: 'scale(1.1)' }], 1200); }, 1350); return true;
   }
   /* What can be pressed: the map sign, the book, the bench and the tent wear the same warm rim along their own outline, a picture
@@ -222,18 +247,20 @@ window.G = window.G || {};
      glow all the time and do a little something. It all rests while a finger is down or something is open. */
   function rim(t, base) { var e = t.rim = pic(t.o.art + '_r', 'c3-rim', t.b); e.style.cssText = 'left:-24px;top:-24px;width:' + (t.art[0] + 48) + 'px;height:' + (t.art[1] + 48) + 'px;opacity:' + base; t.base = base; return t; }
   function call(t, x, y, w) { var h = pic('halo', 'c3-call'); h.style.cssText = 'left:' + (x - w / 2) + 'px;top:' + (y - w / 2) + 'px;width:' + w + 'px;height:' + w + 'px'; t.b.insertBefore(h, t.b.firstChild); }
+  function busy() { return !!(S.life && S.life.busy()); }   // a celebration or a panel of the day: the camp may move, but nothing in it opens
   function open() { return S.room || S.story || S.sheet.classList.contains('is-on'); }
   function calm() { S.shine.forEach(function (a) { if (a) a.cancel(); }); S.shine = []; S.nextShine = performance.now() + 2600; }
   function shine() {
-    var q = [S.sign, S.book, S.tent, S.sign, S.book, S.bench], t = q[S.shineN++ % q.length], a = S.shine = [anim(t.rim, [{ opacity: t.base }, { opacity: 1, offset: .45 }, { opacity: t.base }], { duration: 2300, easing: 'ease-in-out' })]; S.shone = t.key;
+    var toy = S.toys || S.book, shut = !!(S.life && S.life.limit()), q = [S.sign, toy, S.tent, S.sign, toy, S.bench].filter(function (x) { return x && !(shut && x === S.sign); })   /* at the day's end the way out is shut: the sign does not call */, t = q[S.shineN++ % q.length], a = S.shine = [anim(t.rim, [{ opacity: t.base }, { opacity: 1, offset: .45 }, { opacity: t.base }], { duration: 2300, easing: 'ease-in-out' })]; S.shone = t.key;
     if (G.isStill()) return;
     if (t === S.sign) { // its lantern swings and lights up, and a light walks the path on the map
       a.push(anim(t.lamp, [0, 13, -11, 8, -5, 0].map(function (d) { return { transform: 'rotate(' + d + 'deg)' }; }), { duration: 2100, easing: 'ease-in-out' }), anim(t.halo, [{ transform: 'scale(1)' }, { transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 2100, easing: 'ease-in-out' }),
         anim(t.run, MAPWAY.map(function (p, i) { return { transform: 'translate3d(' + (p[0] - 27) + 'px,' + (p[1] - 27) + 'px,0) scale(' + (i === MAPWAY.length - 1 ? 1.5 : 1) + ')', opacity: i && i < MAPWAY.length - 1 ? 1 : 0 }; }), { duration: 2100, easing: 'linear' }));
     }
+    if (t === S.toys) a.push(anim(t.b, hop(16), 700));
     if (t === S.book) { // it lifts its cover a little and lets a few sparkles out
       a.push(anim(t.page, [{ opacity: 1 }, { opacity: 1 }], 1500), anim(t.cover, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: LIFT, offset: .4 }, { opacity: 1, transform: LIFT, offset: .62 }, { opacity: 1, transform: 'none' }], { duration: 1500, easing: 'ease-in-out' }));
-      later(function () { if (S.hold || open()) return; var c = at(t, .52, .4); for (var i = 0; i < 4; i++) bit('star', c.x + i * 5, c.y, 14 + i * 15, -46 - Math.random() * 40, 1100, { up: 16, s: .5 + Math.random() * .25, wait: i * 110 }); }, 480);
+      later(function () { if (S.hold || open() || busy()) return; var c = at(t, .52, .4); for (var i = 0; i < 4; i++) bit('star', c.x + i * 5, c.y, 14 + i * 15, -46 - Math.random() * 40, 1100, { up: 16, s: .5 + Math.random() * .25, wait: i * 110 }); }, 480);
     }
   }
   var MAPWAY = [[96, 100], [106, 95], [124, 86], [134, 77], [138, 93], [150, 104], [166, 106], [184, 97], [195, 86], [201, 70]], LIFT = 'rotate(-15.3deg) scaleX(.85) skewY(-4.5deg) rotate(15.3deg)';
@@ -275,12 +302,12 @@ window.G = window.G || {};
     var quiet = now - S.touched;
     if (!kept.guided && now - S.t0 > 2600) { if (S.taps || guide()) kept.guided = true; }
     if (quiet < 1000) S.told = false; else if (quiet > 16000 && !S.told) S.told = guide();
-    if (now > S.nextShine) { if (S.hold || S.choices || S.wait || S.left || open()) S.nextShine = now + 600; else { S.nextShine = now + 3100; shine(); } }
+    if (now > S.nextShine) { if (S.hold || S.choices || S.wait || S.left || open() || busy()) S.nextShine = now + 600; else { S.nextShine = now + 3100; shine(); } }
     // the GroMonsters breathe and blink
     S.mon.forEach(function (t, i) {
       if (t.go) { t.go(now); return; }
       if (t.held) { if (S.hold && S.hold.t === t) follow(S.hold); return; }
-      var b = Math.sin(T * 1.8 + i * 2.1) * .012; if (S.odd) t.img.parentNode.style.setProperty('scale', (1 - b * .5).toFixed(4) + ' ' + (1 + b).toFixed(4));
+      var b = Math.sin(T * (S.asleep ? .9 : 1.8) + i * 2.1) * (S.asleep ? .02 : .012); if (S.odd) t.img.parentNode.style.setProperty('scale', (1 - b * .5).toFixed(4) + ' ' + (1 + b).toFixed(4));
       if (now > (t.nextBlink || 0)) { if (t.nextBlink && !t.busy && t.laugh && t.laugh.style.opacity !== '1') face(t, 'blink', 170); t.nextBlink = now + 2600 + Math.random() * 3600; }
       if (t.warmTill && now > t.warmTill && !t.busy) { t.warmTill = 0; walk(t, t.slot, 30); }
     });
@@ -299,6 +326,7 @@ window.G = window.G || {};
     S.leafL.style.transform = 'translate3d(' + (-c * 215).toFixed(2) + 'px,' + (y * 26).toFixed(2) + 'px,0)';
     S.leafR.style.transform = 'translate3d(' + (-c * 215).toFixed(2) + 'px,' + (y * 26).toFixed(2) + 'px,0)';
     S.all.forEach(function (t) { if (t.id) pose(t); else put(t); });
+    S.pins.forEach(function (p) { p.el.style.transform = 'translate3d(' + (p.x + shift(p.y)).toFixed(2) + 'px,' + (p.y - p.up + rise(p.y)).toFixed(2) + 'px,0)'; });
   }
 
   /* ---------- the tree: what was learned hangs here ---------- */
@@ -385,7 +413,7 @@ window.G = window.G || {};
   }
   function cancel(ev) { if (S && S.hold && S.hold.id === ev.pointerId) drop(); }
   function down(ev) {
-    if (!S) return; var h = ev.target.closest && ev.target.closest('[data-k]'), k = h && h.dataset.k, p = point(ev), t = h && h._t; if (ev.target.closest && ev.target.closest('.btn, .adults-btn, .c3-room, .c3-sheet')) return; ev.preventDefault(); calm(); if (S.hold && !takes(t, k, p, ev.pointerId)) return;
+    if (!S) return; var h = ev.target.closest && ev.target.closest('[data-k]'), k = h && h.dataset.k, p = point(ev), t = h && h._t; if (ev.target.closest && ev.target.closest('.btn, .adults-btn, .c3-room, .c3-sheet, .panel, .ov-veil, .fr-heart, .new-place, .tier-reveal, .fr-scene, .gr-scene')) return; ev.preventDefault(); if (S.life) { if (S.life.busy()) return; S.life.endTip(); } calm(); if (S.hold && !takes(t, k, p, ev.pointerId)) return;
     S.touched = S.now; S.vx = 0; S.taps++;
     var o = S.hold = { id: ev.pointerId, k: k, x: p.x, y: p.y, px: p.x, py: p.y, moved: false, h: h, was: null, vx: 0 };
     try { S.root.setPointerCapture(ev.pointerId); } catch (e) { /* a made-up pointer */ }
@@ -399,6 +427,7 @@ window.G = window.G || {};
     if (k === 'tent') { [puffTent, lampTent][tentN++ % 2](t); return; }
     if (k === 'hang') { answer(t, t.list); return; }
     if (k === 'book') { answer(t, [function () { anim(t.b, hop(24), 560); G.sfx('snap'); }, function () { anim(t.b, wobble(4), 600); G.sfx('spark'); }]); return; }
+    if (k === 'toys') { answer(t, [function () { anim(t.b, hop(30), 620); G.sfx('pick'); }, function () { anim(t.b, wobble(10), 700); G.sfx('snap'); var c = at(t, .5, .3); burst('star', c.x, c.y, 7, { r: 90 }); }]); return; }
     if (k === 'sign') { signN++; if (signN % 2 === 0) { anim(t.b, hop(46), 620); var g = at(t, .5, .25); burst('star', g.x, g.y, 10, { r: 120, up: 40 }); pluck(67); later(function () { pluck(74); }, 110); return; } G.sfx('step'); anim(t.b, [{ transform: 'none' }, { transform: 'translateX(16px) rotate(4deg)' }, { transform: 'translateX(-3px) rotate(-2deg)' }, { transform: 'none' }], 460); return; }
     if (k === 'chest') { anim(t.b, squash, 300); return; }
     if (k === 'leaf') { anim(h._i, [{ transform: 'none' }, { transform: 'rotate(' + 4 * h._d + 'deg) scale(1.03)' }, { transform: 'rotate(' + -3 * h._d + 'deg)' }, { transform: 'rotate(' + 1.5 * h._d + 'deg)' }, { transform: 'none' }], 1100); G.sfx('step'); h._n = !h._n; burst(h._n ? 'fly' : 'leaf', p.x, p.y, 7, { r: 120, up: 40, lift: 40 }); return; }
@@ -432,11 +461,22 @@ window.G = window.G || {};
     }
     if (o.item && t) { land(t); return; }
     if (o.pick && !o.moved) { var pk = o.pick; later(function () { if (!pk.busy && !pk.held && !S.room) swap(pk); }, 260); return; }
-    if (o.k === 'bench' && !o.moved) { S.opening = true; later(openRoom, 420); return; }
+    if (o.k === 'bench' && !o.moved) { S.opening = true; later(benchTap, 420); return; }
+    if (o.k === 'toys' && !o.moved) { S.opening = true; later(function () { S.opening = false; S.life.openPlay(); }, 380); return; }
     if (o.k === 'book' && !o.moved) { S.opening = true; later(openBook, 380); return; }
     if (o.k === 'tent' && !o.moved && !S.left) { S.left = true; later(function () { G.sfx('whoosh'); G.go('dex'); }, 950); return; }   // the way home; until there is one it leads to the Gromodex
     if (o.k === 'chest' && !o.moved) openChest(S.chest);
-    if (o.k === 'sign' && !o.moved && !S.left) { S.left = true; G.sfx('whoosh'); later(function () { G.go('map'); }, 560); }
+    if (o.k === 'sign' && !o.moved && !S.left && (!S.life || S.life.mapTap())) { S.left = true; G.sfx('whoosh'); later(function () { G.go('map'); }, 560); }
+  }
+  // a free seat and nobody who waits for it: the voice says where friends are found, as in the tree house, and the sign glows
+  function benchTap() {
+    if (S.life && teamNow().indexOf(null) >= 0 && !friends().some(function (id) { return teamNow().indexOf(id) < 0; })) { S.opening = false; if (busy()) return; G.say(G.t('team.catch'), { cut: true }); calm(); S.shineN = 0; S.nextShine = 0; return; }
+    openRoom();
+  }
+  // a press without a finger (a keyboard, a helper for those who can not touch, the robots of test/robots.cjs)
+  function press(ev) {
+    var h = ev.detail === 0 && ev.target.closest && ev.target.closest('.c3-hit'), k = h && h.dataset.k; if (!k || !S || S.left || open() || busy() || S.hold) return;
+    if (k === 'sign') { if (!S.life || S.life.mapTap()) { S.left = true; G.go('map'); } } else if (k === 'tent') { S.left = true; G.go('dex'); } else if (k === 'bench') benchTap(); else if (k === 'toys') S.life.openPlay(); else if (k === 'mon' && h._t.slot > 0) swap(h._t);
   }
   // the tent: it sneezes, its light goes on and off
   function puffTent(t) { anim(t.b, [{ transform: 'none' }, { transform: 'scale(.94,1.1)', offset: .35 }, { transform: 'scale(1.16,.82)', offset: .5 }, { transform: 'scale(.97,1.04)', offset: .75 }, { transform: 'none' }], 900); later(function () { G.sfx('snap'); var p = at(t, .55, .75); for (var i = 0; i < 9; i++) bit('petal', p.x, p.y, 60 + Math.random() * 90, 20 - Math.random() * 90, 1000, { r: 200, wait: i * 12 }); }, 400); }
@@ -452,37 +492,38 @@ window.G = window.G || {};
   /* ---------- choosing the team, from the bench: all his GroMonsters, and the same three seats as in the camp ----------
      Tap one and then a seat, or drag it there. Who sat there goes home to its ring. */
   var ROOM = [{ x: 440, y: 768, w: 200, up: 128 }, { x: 806, y: 740, w: 152, up: 66 }, { x: 958, y: 740, w: 152, up: 66 }], PER = 14;
-  function portrait(id) { var f = form(id), a = ART[f + '-sit']; return { src: a ? DIR + f + '-sit.webp' : small(f), h: a ? a[1] / a[0] : 1, sink: sinkOf(f) / 390 }; }
+  function portrait(id) { var f = form(id), a = ART[f + '-sit'], b = boxOf(f), k = fit(f); return { src: a ? DIR + f + '-sit.webp' : small(f), h: a ? a[1] / a[0] : 1, k: a ? Math.min(1, 1.08 * a[0] / a[1]) : k, off: a ? 0 : (b[4] + b[5]) / 2000 - .5, feet: a ? 0 : (b[5] - b[4]) / 1000, sink: sinkOf(f) / 390 }; }
   function openRoom() {
-    if (!S) return; if (open() || S.choices || S.wait || S.left || inHand()) { S.opening = false; return; } if (S.mon.some(function (m) { return m.busy; })) { later(openRoom, 300); return; } S.opening = false; halt();
-    var r = S.room = { el: el('c3-room', S.root), team: teamNow(), was: teamNow(), ids: friends(), page: 0, seats: [], cells: [] }; G.sfx('open'); S.taps++;
+    if (!S) return; if (busy() || open() || S.choices || S.wait || S.left || inHand()) { S.opening = false; return; } if (S.mon.some(function (m) { return m.busy; })) { later(openRoom, 300); return; } S.opening = false; halt();
+    var r = S.room = { el: el('c3-room', S.root), team: teamNow(), was: teamNow(), ids: friends().filter(function (id) { return teamNow().indexOf(id) < 0; }), page: 0, seats: [], cells: [] }; G.sfx('open'); S.taps++;
     pic('back', 'c3-r-back', r.el); pic('ground', 'c3-r-ground', r.el); el('c3-r-dusk', r.el); r.grid = el('c3-grid', r.el);
     [['pennant', 300, 762, 98, 236], ['seat', 440, 790, 250, 216], ['bench', 882, 762, 350, 121]].forEach(function (q) { pic(q[0], '', r.el).style.cssText = 'left:' + (q[1] - q[3] / 2) + 'px;top:' + (q[2] - q[4]) + 'px;width:' + q[3] + 'px;height:' + q[4] + 'px'; });
     ROOM.forEach(function (q, i) { var e = el('c3-place', r.el), w = i ? 150 : 250, h = i ? 220 : 330; e.dataset.r = 'seat'; e._i = i; e.style.cssText = 'left:' + (q.x - w / 2) + 'px;top:' + (q.y - h + 20) + 'px;width:' + w + 'px;height:' + h + 'px'; pic('halo', 'c3-place-halo', e); e._in = el('c3-place-in', e); e._in.style.cssText = 'left:' + w / 2 + 'px;top:' + (h - 20 - q.up) + 'px'; r.seats.push(e); });
     var back = G.el('button', 'btn btn-round c3-back-btn', '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H6M12 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'); back.dataset.act = 'team-back'; G.tap(back, closeRoom); r.el.appendChild(back);
-    if (r.ids.length > PER) [-1, 1].forEach(function (d) { var b = G.el('button', 'btn btn-round c3-turn ' + (d < 0 ? 'is-left' : 'is-right'), '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (d < 0 ? 'M15 4l-8 8 8 8' : 'M9 4l8 8-8 8') + '" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'); G.tap(b, function () { var n = Math.ceil(r.ids.length / PER); r.page = (r.page + d + n) % n; r.pick = null; cells(r); show(r); }); r.el.appendChild(b); });
+    r.turns = []; if (r.ids.length > PER) [-1, 1].forEach(function (d) { var b = G.el('button', 'btn btn-round c3-turn ' + (d < 0 ? 'is-left' : 'is-right'), '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (d < 0 ? 'M15 4l-8 8 8 8' : 'M9 4l8 8-8 8') + '" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'); G.tap(b, function () { var n = Math.ceil(r.ids.length / PER); r.page = (r.page + d + n) % n; r.pick = null; cells(r); show(r); }); r.turns.push(b); r.el.appendChild(b); });
     cells(r); show(r); r.el.addEventListener('pointerdown', rDown); r.el.addEventListener('pointermove', rMove); r.el.addEventListener('pointerup', rUp); r.el.addEventListener('pointercancel', rUp);
     anim(r.el, [{ opacity: 0, transform: 'scale(1.12)' }, { opacity: 1, transform: 'none' }], 320);
-    if (!kept.shown) later(function () { var c = r.cells.filter(function (e) { return r.team.indexOf(e._id) < 0; })[0]; if (S.room !== r || r.drag || r.pick || !c) return; kept.shown = true; glide(r.el, { x: c._x, y: c._y }, { x: ROOM[0].x, y: ROOM[0].y - 200 }); }, 900);
+    if (!kept.shown) later(function () { var c = r.cells[0]; if (S.room !== r || r.drag || r.pick || !c) return; kept.shown = true; glide(r.el, { x: c._x, y: c._y }, { x: ROOM[0].x, y: ROOM[0].y - 200 }); }, 900);
   }
   function cells(r) {
-    r.grid.innerHTML = ''; var ids = r.ids.slice(r.page * PER, r.page * PER + PER), rows = ids.length > 7 ? 2 : 1;
+    r.grid.innerHTML = ''; r.page = Math.min(r.page, Math.max(0, Math.ceil(r.ids.length / PER) - 1)); r.turns.forEach(function (b) { b.style.display = r.ids.length > PER ? '' : 'none'; }); var ids = r.ids.slice(r.page * PER, r.page * PER + PER), rows = ids.length > 7 ? 2 : 1;
     r.cells = ids.map(function (id, i) { var row = i / 7 | 0, n = Math.min(7, ids.length - row * 7), e = el('c3-friend ' + (G.tierClass ? G.tierClass(id) : ''), r.grid); e.dataset.r = 'friend'; e._id = id; e._x = 640 + (i % 7 - (n - 1) / 2) * 156; e._y = (rows > 1 ? 172 : 270) + row * 162; e.style.cssText = 'left:' + (e._x - 73) + 'px;top:' + (e._y - 73) + 'px'; el('c3-ringed', e); e._pic = pic(small(form(id)), '', e); return e; });
   }
   function show(r) {
-    r.cells.forEach(function (e) { e.classList.toggle('is-out', r.team.indexOf(e._id) >= 0); e.classList.toggle('is-picked', !!r.pick && r.pick.id === e._id); });
-    r.seats.forEach(function (e, i) { var id = r.team[i], q = ROOM[i]; if (e._id !== id) { e._id = id; e._in.innerHTML = ''; if (id) { var p = portrait(id), w = q.w * (form(id) === 'crabbi' ? .9 : 1) * Math.min(1, 1.08 / p.h), h = w * p.h; pic(p.src, '', e._in).style.cssText = 'left:' + -w / 2 + 'px;top:' + -(h - p.sink * w) + 'px;width:' + w + 'px;height:' + h + 'px' + (i ? ';transform:scaleX(-1)' : ''); } } e.classList.toggle('is-picked', !!r.pick && r.pick.id === id); e.classList.toggle('is-asking', !!r.pick && r.pick.id !== id); });
+    r.cells.forEach(function (e) { e.classList.toggle('is-picked', !!r.pick && r.pick.id === e._id); });
+    r.seats.forEach(function (e, i) { var id = r.team[i], q = ROOM[i]; if (e._id !== id) { e._id = id; e._in.innerHTML = ''; if (id) { var p = portrait(id), w = q.w * (form(id) === 'crabbi' ? .9 : 1) * p.k * (i || !p.feet ? 1 : Math.min(1, 150 / (q.w * p.k * p.feet))), h = w * p.h; pic(p.src, '', e._in).style.cssText = 'left:' + -(w / 2 + (i ? -1 : 1) * p.off * w) + 'px;top:' + -(h - p.sink * w) + 'px;width:' + w + 'px;height:' + h + 'px' + (i ? ';transform:scaleX(-1)' : ''); } } e.classList.toggle('is-picked', !!r.pick && r.pick.id === id); e.classList.toggle('is-asking', !!r.pick && r.pick.id !== id); });
   }
   function place(r, id, i) {
     var t = r.team, j = t.indexOf(id), was = t[i]; r.pick = null; if (j === i || (j === 0 && !was)) { show(r); return; }
-    if (j >= 0) t[j] = was; t[i] = id; show(r); cry(form(id)); G.sfx(i ? 'snap' : 'catch'); anim(r.seats[i]._in, hop(i ? 34 : 54), 640); if (j >= 0 && was) anim(r.seats[j]._in, hop(24), 560);
+    // who gets up takes the ring of the one who sits down; nobody gets up: the ring goes, so there is never an empty one
+    if (j >= 0) t[j] = was; else { var k = r.ids.indexOf(id); if (was) r.ids[k] = was; else r.ids.splice(k, 1); cells(r); } t[i] = id; show(r); cry(form(id)); G.sfx(i ? 'snap' : 'catch'); anim(r.seats[i]._in, hop(i ? 34 : 54), 640); if (j >= 0 && was) anim(r.seats[j]._in, hop(24), 560);
     var home = j < 0 && r.cells.filter(function (e) { return e._id === was; })[0]; if (home) anim(home._pic, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1 }, { transform: 'none', opacity: 1 }], 420);
   }
   function rDown(ev) {
     var r = S && S.room; if (!r || ev.target.closest('.btn')) return; var h = ev.target.closest('[data-r]'); if (!h) return; ev.preventDefault(); if (r.drag) rDrop(r);   // the newest touch counts here too
-    var p = point(ev), out = h.dataset.r === 'friend' && r.team.indexOf(h._id) >= 0; S.taps++;
-    r.drag = { pid: ev.pointerId, h: h, id: out ? null : h._id, x: p.x, y: p.y }; try { r.el.setPointerCapture(ev.pointerId); } catch (e) { /* a made-up pointer */ }
-    if (out) { r.drag.off = true; anim(r.seats[r.team.indexOf(h._id)]._in, wobble(8), 600); anim(h, squash, 320); G.sfx('unpick'); return; } anim(h._pic || h._in, h._id ? squash : [], 320); G.sfx('pick');
+    var p = point(ev); S.taps++;
+    r.drag = { pid: ev.pointerId, h: h, id: h._id, x: p.x, y: p.y }; try { r.el.setPointerCapture(ev.pointerId); } catch (e) { /* a made-up pointer */ }
+    anim(h._pic || h._in, h._id ? squash : [], 320); G.sfx('pick');
   }
   function rMove(ev) {
     var r = S && S.room, o = r && r.drag; if (!o || o.pid !== ev.pointerId || !o.id) return; var p = point(ev);
@@ -494,17 +535,20 @@ window.G = window.G || {};
   function rUp(ev) {
     var r = S && S.room, o = r && r.drag; if (!o || o.pid !== ev.pointerId) return; if (ev.type === 'pointercancel') { rDrop(r); return; } r.drag = null;
     if (o.ghost) { o.ghost.remove(); o.from.style.opacity = ''; r.pick = null; if (o.to >= 0) place(r, o.id, o.to); else { show(r); G.sfx('unpick'); } return; }
-    if (o.off) return; var i = o.h._i;
+    var i = o.h._i;
     if (i !== undefined) { if (r.pick) place(r, r.pick.id, i); else if (o.id) { r.pick = { id: o.id, seat: i }; show(r); } return; }
     if (r.pick && r.pick.seat !== undefined) { place(r, o.id, r.pick.seat); return; }
     r.pick = r.pick && r.pick.id === o.id ? null : { id: o.id }; show(r);
   }
-  function setTeam(r) { if (G.profile && r.team.join() !== r.was.join()) { G.profile.team = r.team.slice(); G.save(); } }
+  function setTeam(r) { if (r.team.join() !== r.was.join()) saveTeam(r.team.slice(), 1900); }
   function closeRoom() {
-    var r = S && S.room; if (!r) return; setTeam(r); S.room = null; run(); r.el.remove(); G.sfx('whoosh'); var fresh = [];
-    r.team.forEach(function (id, i) { var m = S.mon.filter(function (q) { return q.slot === i; })[0]; if ((m ? m.base : null) === id) return; if (m) { clearTimeout(m.faceT); m.el.remove(); S.all.splice(S.all.indexOf(m), 1); S.mon.splice(S.mon.indexOf(m), 1); } if (id) { m = monster(id, i); S.mon.push(m); fresh.push(m); } });
+    var r = S && S.room; if (!r) return; setTeam(r); S.room = null; run(); r.el.remove(); G.sfx('whoosh'); reseat(r.team); }
+  // the team sits down: who is new, or has a new form, comes to its seat; the others stay as they are
+  function reseat(team) {
+    var fresh = [];
+    team.forEach(function (id, i) { var m = S.mon.filter(function (q) { return q.slot === i; })[0]; if ((m ? m.base : null) === id && (!m || m.id === form(id))) return; if (m) { clearTimeout(m.faceT); m.el.remove(); S.all.splice(S.all.indexOf(m), 1); S.mon.splice(S.mon.indexOf(m), 1); } if (id) { m = monster(id, i); S.mon.push(m); fresh.push(m); } });
     glow(); freeSeats(); fresh.forEach(function (m, i) { anim(m.b, [{ transform: 'translateY(-160px) scale(.8)', opacity: 0 }, { transform: 'translateY(0) scale(1.14,.84)', opacity: 1, offset: .55 }, { transform: 'translateY(-24px)', opacity: 1, offset: .75 }, { transform: 'none', opacity: 1 }], { duration: 620, delay: i * 110, easing: 'ease-in', fill: 'backwards' }); });
-    var f = fresh.filter(function (m) { return m.slot === 0; })[0]; if (f) later(function () { if (!f.busy && !f.held) cheer(f); }, 700);
+    var f = fresh.filter(function (m) { return m.slot === 0; })[0]; if (f && !(S.life && S.life.busy())) later(function () { if (!f.busy && !f.held) cheer(f); }, 700);
   }
   // a seat on the bench without anybody: a tap there opens the choice too
   function freeSeats() { S.free.forEach(function (e) { e.remove(); }); S.free = []; var team = teamNow(); [1, 2].forEach(function (i) { if (team[i]) return; var h = el('c3-hit', S.bench.b); h.dataset.k = 'bench'; h._t = S.bench; h.style.cssText = 'width:176px;height:200px;top:-140px;left:' + (200 + (REST[i].x - BENCH.x) / .825 - 88) + 'px'; pic('pad', 'c3-pad', h); S.free.push(h); }); }
@@ -525,20 +569,28 @@ window.G = window.G || {};
   function settings(root) {
     var g = G.el('button', 'btn btn-round c3-gear', GEAR), s = S.sheet = el('c3-sheet', root), card = G.el('div', 'c3-card panel'), row = el('c3-set-row', card); g.dataset.act = 'camp-settings'; g.setAttribute('aria-label', G.t('c3.set')); root.appendChild(g); s.appendChild(card);
     G.musicButton(row, 'camp3d');
+    // the voice only in the test camp: it is one setting for every player on the tablet, and a child who can not read must not
+    // be able to switch it off with one tap. In the game it is on the grown-ups' page, behind the hold
     var v = G.el('button', 'btn btn-round c3-voice'); v.dataset.act = 'camp-voice'; v.setAttribute('aria-label', G.t('pa.voice'));
     function paint() { var on = !!G.settings.voice; v.innerHTML = G.icon('speaker').replace('</svg>', on ? '</svg>' : '<path d="M4 4l16 16" stroke="#ff7a7a" stroke-width="3.2" stroke-linecap="round"/></svg>'); v.classList.toggle('is-muted', !on); v.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-    paint(); G.tap(v, function () { G.settings.voice = !G.settings.voice; G.save(); paint(); }); row.appendChild(v);
+    paint(); G.tap(v, function () { G.settings.voice = !G.settings.voice; G.save(); paint(); }); if (!S.life) row.appendChild(v);
     var f = G.el('button', 'btn btn-round c3-thumbs'); f.dataset.act = 'camp-feedback'; f.setAttribute('aria-label', G.t('fbk.open')); row.appendChild(f); G.tap(f, function () { shut(); G.feedback.open(); });
     var x = G.el('button', 'btn btn-round c3-shut', G.icon('close')); x.dataset.act = 'camp-settings-close'; x.setAttribute('aria-label', G.t('fbk.close')); G.tap(x, shut); card.appendChild(x);
-    el('c3-set-line', card); S.cancelLock = adults(card);
+    if (S.life) whoRow(card); el('c3-set-line', card); S.cancelLock = adults(card);
     function shut() { s.classList.remove('is-on'); if (S) { calm(); run(); } }
     G.tap(g, function () {
-      if (!S || S.room || S.story || S.left || S.opening) return; if (S.hold) drop();   // opening: the book or the bench was tapped just now and is on its way
+      if (!S || busy() || S.room || S.story || S.left || S.opening) return; if (S.hold) drop();   // opening: the book or the bench was tapped just now and is on its way
       halt();
       var own = document.querySelector('.fbk-btn'); f.style.display = own && G.feedback ? '' : 'none'; if (own) f.innerHTML = own.innerHTML;   // the thumbs as the game draws them; nothing where feedback is off
       s.classList.add('is-on'); anim(card, [{ opacity: 0, transform: 'translateY(-14px) scale(.94)' }, { opacity: 1, transform: 'none' }], 160);
     });
     s.addEventListener('pointerdown', function (ev) { if (ev.target === s) { ev.preventDefault(); shut(); } });
+  }
+  // who plays (a tap: another player) and the star with the child's level (a tap: the child's own stars), as in the tree house's top bar
+  function whoRow(card) {
+    var row = el('c3-who', card), b = G.el('button', 'c3-player'), f = G.el('span', 'c3-me'), n = G.el('b', ''), lv = G.Levels && G.Levels.now(); b.type = 'button'; b.dataset.act = 'switch-player'; b.setAttribute('aria-label', G.t('camp.player'));
+    f.appendChild(G.picture(G.partnerId())); n.textContent = G.profileName(G.profile, G.slot); b.appendChild(f); b.appendChild(n); row.appendChild(b); G.tap(b, function () { G.save(); G.go('title'); });
+    if (lv) { var s = G.el('button', 'level-btn', G.Levels.star(lv.level)); s.type = 'button'; s.dataset.act = 'my-level'; s.setAttribute('aria-label', G.t('lv.mine', { n: lv.level })); G.tap(s, function () { G.go('levels'); }, 'open'); row.appendChild(s); }
   }
   // for grown-ups: the same button, the same hold and the same page as in today's camp (adultsButton in screens/camp.js)
   function adults(root) {
@@ -546,10 +598,30 @@ window.G = window.G || {};
     return G.holdButton(b, tip, function () { G.go('parent'); });
   }
 
-  G.screens.camp3d = {
-    enter: function (root, params) {
-      var d = +((params && params.day) || qs.get('day') || 1), day = DAYS[d] || DAYS[1], team = (G.profile && G.profile.team || []).slice(0, 3); if (!kept || kept.day !== d) kept = { day: d, things: day.things.map(function (e) { return JSON.parse(JSON.stringify(Object.assign({ at: G.today() }, e))); }) };
-      S = { root: root, day: day, all: [], timers: [], pool: [], bits: 0, cx: 0, cy: 0, tx: 0, ty: 0, vx: 0, now: performance.now(), touched: performance.now(), heat: 0, t0: performance.now(), fireAt: 0, nextShine: performance.now() + 1500, shine: [], shineN: 0, free: [], nextSpark: 0, nextFly: 0, first: true, taps: 0, kinds: {}, things: kept.things };
+  // what the day lends from the camp (camp3d-day.js)
+  function lend(root) {
+    var mine = S; function mon(id) { return S === mine && S.mon.filter(function (m) { return m.base === id; })[0]; }
+    return {
+      root: root, guide: function () { if (S === mine) guide(); }, seats: function () { reseat(G.profile.team); }, run: function () { if (S === mine && !S.room && !S.story) run(); },
+      halt: function rest() { if (S !== mine) return; if (S.now - S.t0 < 300 && S.raf) later(function () { if (S.life.busy()) rest(); }, 80); else halt(); },   // not before the camp has been drawn
+      where: function (id) { var m = mon(id), p = m && at(m, .5, .5); return p && { x: p.x, y: Math.max(130, p.y - 150 * m.k) }; },
+      glad: function (id) { var m = mon(id); if (!m) return; face(m, 'laugh', 1300); anim(m.b, hop(56), 720); var p = at(m, .5, .3); burst('star', p.x, p.y, 9, { r: 130, up: 40 }); },
+      grow: function (id) { var m = mon(id), k = m && m.k; delete S.was[id]; if (!m) return; sit(m, REST[m.slot]); face(m, 'laugh', 1500); anim(m.b, [{ transform: 'scale(' + (k / m.k).toFixed(3) + ')' }, { transform: 'scale(1.22)', offset: .45 }, { transform: 'scale(.95,1.05)', offset: .7 }, { transform: 'none' }], 1300); var p = at(m, .5, .4); burst('star', p.x, p.y, 16, { r: 190, up: 50 }); stoke(.8); },
+      hold: function (id, f) { if (f) S.was[id] = f; else delete S.was[id]; },
+      asleep: function (yes) { if (S !== mine || !!S.asleep === yes) return; S.asleep = yes; S.mon.forEach(function (m) { face(m, null); }); if (S.moon) S.moon.remove(); S.moon = null; if (yes) { S.moon = G.el('div', 'c3-moon', G.ZZ_MOON); this.pin(S.moon, 0); } },
+      pin: function (e, slot) { var r = slot === null ? { x: BENCH.x, y: 549, up: 250 } : slot ? { x: REST[slot].x, y: 549, up: 128 } : { x: 150, y: 742, up: 470 }, w = el('c3-pin', S.world); w.appendChild(e); S.pins = S.pins.filter(function (p) { if (p.el.firstChild) return true; p.el.remove(); return false; }); S.pins.push({ el: w, x: r.x, y: r.y, up: r.up }); S.first = true; camera(); }
+    };
+  }
+  // how the team looked before the battle: a new size or a new form is told first
+  function before(cel) { var was = {}; if (cel) { (cel.team || []).forEach(function (g) { if (g.levelFrom < 3 && g.levelTo >= 3) was[g.id] = { small: true }; }); (cel.evolvedIds || []).forEach(function (id) { was[id] = { form: id }; }); } return was; }
+
+  var screen = {
+    enter: function (root, params, real) {
+      var d = +((params && params.day) || qs.get('day') || 1), day = DAYS[d] || DAYS[1], team = (G.profile && G.profile.team || []).slice(0, 3);
+      if (real) { kept = home; if (home.slot !== G.slot) { home.slot = G.slot; home.guided = home.shown = false; }   // another child on the same tablet gets the hints too
+        kept.things = G.isOn('tree') && Array.isArray(G.profile.treeThings) ? G.profile.treeThings.filter(function (t) { return t && typeof t.id === 'string' && !t.pos; }) : []; if (!(G.profile.tips && G.profile.tips.fighter)) kept.guided = true; }
+      else if (!kept || kept.day !== d) kept = { day: d, things: day.things.map(function (e) { return JSON.parse(JSON.stringify(Object.assign({ at: G.today() }, e))); }) };
+      S = { root: root, day: day, all: [], timers: [], pool: [], bits: 0, cx: 0, cy: 0, tx: 0, ty: 0, vx: 0, now: performance.now(), touched: performance.now(), heat: 0, t0: performance.now(), fireAt: 0, nextShine: performance.now() + 1500, shine: [], shineN: 0, free: [], nextSpark: 0, nextFly: 0, first: true, taps: 0, kinds: {}, things: kept.things, was: real ? before(params && params.celebrate) : {}, pins: [] };
       root.classList.add('c3'); document.getElementById('stage').classList.add('in-camp3d'); var w = S.world = el('c3-world', root);
       S.back = pic('back', 'c3-back', w);
       S.ground = el('c3-ground', w); pic('ground', 'c3-grass', S.ground); S.groundLit = pic('ground_g', 'c3-grass-lit', S.ground);
@@ -561,24 +633,36 @@ window.G = window.G || {};
       S.pit = thing({ art: 'pit', w: 330 * FIREK, x: FIRE.x, y: FIRE.y + 14, key: 'fire', shadow: 0, foot: 1.05, hit: 1 }); S.pit.hit.style.cssText = 'width:300px;height:330px;left:-150px;top:-330px';
       S.fireHalo = pic('halo', 'c3-fire-halo', S.pit.b); var cv = document.createElement('canvas'); cv.width = FL.w; cv.height = FL.h + FL.room; cv.className = 'c3-flame'; S.pit.b.appendChild(cv); S.fireOn = cv.getContext('2d'); S.fireN = 0; S.flames = pic('fire-a'); S.flames.onload = function () { if (S && S.root === root) burn(); };
       S.seat = thing({ art: 'seat', w: 316, x: SEAT.x, y: SEAT.y, key: 'seat', glow: true, foot: .9 }); S.pennant = thing({ art: 'pennant', w: 176, x: 122, y: 708, key: 'seat', foot: .2 }); S.seatHalo = pic('halo', 'c3-seat-halo', S.seat.el);
-      S.book = thing({ art: 'book', w: 208, x: 870, y: 782, key: 'book', foot: .9, flip: 1 }); S.book.halo = pic('halo', 'c3-lamp-halo', S.book.b); S.book.halo.style.cssText = 'left:65px;top:-42px'; S.book.page = el('c3-page2', S.book.b); S.book.cover = pic('book', 'c3-full c3-cover', S.book.b); rim(S.book, .62); call(S.book, 112, 116, 330);
+      if (!real) { S.book = thing({ art: 'book', w: 208, x: 870, y: 782, key: 'book', foot: .9, flip: 1 }); S.book.halo = pic('halo', 'c3-lamp-halo', S.book.b); S.book.halo.style.cssText = 'left:65px;top:-42px'; S.book.page = el('c3-page2', S.book.b); S.book.cover = pic('book', 'c3-full c3-cover', S.book.b); rim(S.book, .62); call(S.book, 112, 116, 330); }
       S.sign = thing({ art: 'sign', w: 244, x: 1150, y: 772, key: 'sign', foot: .6 }); S.sign.halo = pic('halo', 'c3-sign-halo', S.sign.b); S.sign.lamp = pic('lantern', 'c3-sign-lamp', S.sign.b); S.sign.run = el('c3-run', S.sign.b); rim(S.sign, .78); call(S.sign, 140, 96, 420);
+      if (real) { S.life = G.CampDay(lend(root)); if (S.life.games().length) { S.toys = thing({ art: 'toys', w: 140, x: 884, y: 762, key: 'toys', foot: .86, hit: 1 }); rim(S.toys, .62); call(S.toys, 70, 76, 230); S.toys.hit.dataset.act = 'play-place'; } }
       S.things.forEach(function (e) { if (e.pos && e.id !== 'camp-tent2') item(e); });
-      S.mon = team.map(function (id, i) { return id && monster(id, i); }).filter(Boolean); freeSeats(); settings(root);
+      S.mon = team.map(function (id, i) { return id && monster(id, i); }).filter(Boolean); freeSeats(); settings(root); [[S.sign, 'go-map'], [S.tent, 'go-dex'], [S.bench, 'team-bench']].forEach(function (q) { q[0].hit.dataset.act = q[1]; q[0].hit.dataset.sfx = 'none'; }); if (S.toys) S.toys.hit.dataset.sfx = 'none';
       glow(); S.seat.g.classList.remove('c3-lit'); S.seat.g.style.opacity = .5;
       [['leafL', -1], ['leafR', 1]].forEach(function (l) { var b = S[l[0]] = el('c3-leaf ' + l[0], w), i = pic(l[0], 'c3-full', b), q = el('c3-hit', b); q.dataset.k = 'leaf'; q._i = i; q._d = -l[1]; });
-      root.addEventListener('pointerdown', down); root.addEventListener('pointermove', move); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', cancel);
+      root.addEventListener('pointerdown', down); root.addEventListener('pointermove', move); root.addEventListener('pointerup', up); root.addEventListener('pointercancel', cancel); root.addEventListener('click', press);
       G.music('camp'); setTimeout(function () { if (S && S.root === root && G.Ambience) G.Ambience.set('camp', { light: 'evening' }); }, 0);
-      later(chest, 5200); S.raf = requestAnimationFrame(frame);
+      if (!real) later(chest, 5200); S.raf = requestAnimationFrame(frame);
+      if (real) { camera(); S.life.begin(params); }
     },
-    exit: function () { document.getElementById('stage').classList.remove('in-camp3d'); if (!S) return; cancelAnimationFrame(S.raf); S.timers.forEach(clearTimeout); S.cancelLock(); S.mon.forEach(function (m) { clearTimeout(m.faceT); }); S = null; },
+    exit: function () { document.getElementById('stage').classList.remove('in-camp3d'); if (!S) return; if (S.life) S.life.stop(); cancelAnimationFrame(S.raf); S.timers.forEach(clearTimeout); S.cancelLock(); S.mon.forEach(function (m) { clearTimeout(m.faceT); }); S = null; },
     // for the test script: where things are, and the list as it would be saved
-    _state: function () { return S && { things: S.things, taps: S.taps, order: S.mon.map(function (m) { return [m.base, m.slot]; }), team: S.room ? S.room.team.slice() : teamNow(), room: !!S.room, story: !!S.story, sheet: S.sheet.classList.contains('is-on'), shone: S.shone || null, rims: S.all.filter(function (t) { return t.rim; }).map(function (t) { return [t.key, +getComputedStyle(t.rim).opacity]; }), running: !!S.raf, fire: S.fireN, picked: S.room && S.room.pick ? S.room.pick.id : null, front: S.all.filter(function (t) { return t.y > FRONT && /^(item|book|sign|chest)$/.test(t.key); }).map(function (t) { return t.k2 || t.key; }), spots: S.all.map(function (t) { var p = at(t, .5, .5); return { k: t.key, id: t.id || t.k2 || t.o.art, x: Math.round(p.x), y: Math.round(p.y) }; }) }; }
+    _state: function () { return S && { things: S.things, taps: S.taps, order: S.mon.map(function (m) { return [m.base, m.slot]; }), team: S.room ? S.room.team.slice() : teamNow(), room: !!S.room, story: !!S.story, sheet: S.sheet.classList.contains('is-on'), real: !!S.life, asleep: !!S.asleep, rest: S.room ? S.room.ids.slice() : null, shone: S.shone || null, rims: S.all.filter(function (t) { return t.rim; }).map(function (t) { return [t.key, +getComputedStyle(t.rim).opacity]; }), running: !!S.raf, fire: S.fireN, picked: S.room && S.room.pick ? S.room.pick.id : null, front: S.all.filter(function (t) { return t.y > FRONT && /^(item|book|sign|chest)$/.test(t.key); }).map(function (t) { return t.k2 || t.key; }), spots: S.all.map(function (t) { var p = at(t, .5, .5); return { k: t.key, id: t.id || t.k2 || t.o.art, x: Math.round(p.x), y: Math.round(p.y) }; }) }; }
   };
-  // ?camp=3d: the plain camp of this Mac's game is this one. A visit with something to show (a new friend, a win) keeps the old one
-  // (and so it is after the try link, so that the way back from the map or the Gromodex ends here again)
-  if ((qs.get('camp') === '3d' || qs.get('try') === 'new-camp-3d') && G.screens.camp) {
-    var old = G.screens.camp, now = null;
-    G.screens.camp = Object.assign({}, old, { enter: function (root, params) { now = params && Object.keys(params).length ? old : G.screens.camp3d; now.enter(root, params); }, exit: function () { if (now) now.exit(); } });
-  }
+  if (G.testPlace) G.screens.camp3d = screen;   // the test of 28 December, by its try link
+  // The game's camp. It changes camp.js's screen in place and before guardian.js, which hangs what a guardian gave on to the same enter
+  var camp = G.screens.camp, houseIn = camp.enter, houseOut = camp.exit, fire = false;
+  camp.enter = function (root, params) {
+    if (G.testPlace && G.trying === 'new-camp-3d' && !(params && Object.keys(params).length)) { fire = true; screen.enter(root, params); return; }   // from the test, home is the test
+    fire = G.fireCamp() && !!G.CampDay; if (!fire) { houseIn.call(camp, root, params); return; }
+    if (!G.profile) { G.go('title'); return; }
+    if (!G.profile.introDone) { G.go('battle', { wildId: 'crabbi', regionId: 'bay', mode: 'intro' }); return; }
+    G.ensureDaily(); G.preloadCast(G.profile);
+    try { screen.enter(root, params, true); } catch (e) {   // never a dead screen: the tree house then
+      console.error('camp3d', e); try { screen.exit(); } catch (x) { S = null; }
+      fire = false; root.innerHTML = ''; root.classList.remove('c3'); houseIn.call(camp, root, params);
+    }
+  };
+  camp.exit = function () { if (fire) screen.exit(); else houseOut.call(camp); };
+  G.fireCampState = screen._state;   // for the tests
 })();

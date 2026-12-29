@@ -110,7 +110,7 @@ window.G = window.G || {};
   G.askReady = function (p) { p = p || G.profile; return !!p && Object.keys(p.xp || {}).reduce(function (n, id) { return n + (p.xp[id] | 0); }, 0) >= G.ASK_AFTER; };
 
   // ---------- saved data ----------
-  function defaults() { return { subject: '', lang: 'da', music: 0.6, musicOn: true, sfx: 0.8, voice: true, playData: true, chosen: 1, ambience: null, still: null, slips: null, finish: null, ask: null, lineTurns: null, guardian: null, tree: null, feedback: null }; }
+  function defaults() { return { subject: '', lang: 'da', music: 0.6, musicOn: true, sfx: 0.8, voice: true, playData: true, chosen: 1, ambience: null, still: null, slips: null, finish: null, ask: null, lineTurns: null, guardian: null, tree: null, feedback: null, fireCamp: null }; }
   // null: no choice is saved for this switch, so the game's own start decides (G.isOn, src/feedback.js). A save from
   // before 2026-12-28 (no `chosen`) holds a false for these five, touched or not: it counts as untouched.
   var FALSE_UNTOUCHED = ['ambience', 'still', 'slips', 'finish', 'ask'];
@@ -331,11 +331,18 @@ window.G = window.G || {};
   // (publish.py --test makes LOCAL true there), and nowhere in the published game: no switch, and off whatever a save
   // says. This one place decides it: empty TRIAL to give them to everybody.
   var TRIAL = { lineTurns: 1, guardian: 1, tree: 1 };
-  var FROM_START = { ask: 1 };   // on until a grown-up says no (chosen 2026-12-28, not yet confirmed by Steve)
+  var FROM_START = { fireCamp: 1, ask: 1 };   // on until a grown-up says no (chosen 2026-12-28, not yet confirmed by Steve)
   G.testPlace = LOCAL;
   G.offered = function (k) { return LOCAL || !TRIAL[k]; };
   G.isOn = function (k) { if (!G.offered(k)) return false; return G.settings[k] != null ? !!G.settings[k] : !!FROM_START[k] || !!G[ON_BY_ADDRESS[k]]; };
   G.setOn = function (k, on) { G.settings[k] = !!on; G.save(); };
+  // The camp by the fire (screens/camp3d.js) is the game's camp, for everybody. The way back to the tree house, also in the published
+  // game: ?camp=old for this visit, ?camp=old&keep=1 for this tablet from now on (?camp=fire&keep=1 brings the fire back). It
+  // needs the 3D cast and the painted screens. The try links about the tree house itself show the tree house.
+  var campArg = qs.get('camp'), HOUSE_LINK = /^(new-camp|tree-.*)$/.test(G.trying || '');
+  if (campArg !== 'old' && campArg !== 'fire' && campArg !== '3d') campArg = HOUSE_LINK ? 'old' : null;
+  if (campArg && qs.get('keep') === '1' && !FRESH) G.settings.fireCamp = campArg !== 'old';   // written with the next save
+  G.fireCamp = function () { return G.cast3d && G.screensNew && (campArg ? campArg !== 'old' : G.isOn('fireCamp')); };
   if (G.LANGS.indexOf(G.settings.lang) < 0) G.settings.lang = 'da';
   // a game set to a parked language plays in Danish (with no button to switch back it would be stuck in English), but
   // its saved choice is kept, so it opens in English again once the language comes back (Codex review of the answers)
@@ -860,7 +867,7 @@ window.G = window.G || {};
     preloaded = [];
     var urls = [], seen = {};
     function add(u) { if (u && !seen[u]) { seen[u] = 1; urls.push(u); } }
-    (G.screensNew ? ['screens/camp', 'screens/map'] : ['camp', 'map']).concat(G.cast3d ? 'title-3d' : 'title', Object.keys(G.regions || {}).filter(function (r) { return !(G.Film && G.Film.on && G.Film.on(r)); }).map(function (r) { return G.regions[r].bg; })).forEach(function (b) { add('assets/bg/' + b + '.webp'); });
+    (G.screensNew ? (G.fireCamp() ? [] : ['screens/camp']).concat('screens/map') : ['camp', 'map']).concat(G.cast3d ? 'title-3d' : 'title', Object.keys(G.regions || {}).filter(function (r) { return !(G.Film && G.Film.on && G.Film.on(r)); }).map(function (r) { return G.regions[r].bg; })).forEach(function (b) { add('assets/bg/' + b + '.webp'); });
     // the creatures: only the three starters here. With 109 of them the tablet has no room for all: G.preloadCast fetches
     // his team and the ones that are out today, a list shows small pictures (G.creatureThumb), and the rest come when met
     Object.keys(G.creatures || {}).forEach(function (id) { if (G.creatures[id].starter) { add(G.creatures[id].img); add(G.creatures[id].fallbackImg); } });

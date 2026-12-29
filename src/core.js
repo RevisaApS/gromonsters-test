@@ -867,7 +867,7 @@ window.G = window.G || {};
     preloaded = [];
     var urls = [], seen = {};
     function add(u) { if (u && !seen[u]) { seen[u] = 1; urls.push(u); } }
-    (G.screensNew ? (G.fireCamp() ? [] : ['screens/camp']).concat('screens/map') : ['camp', 'map']).concat(G.cast3d ? 'title-3d' : 'title', Object.keys(G.regions || {}).filter(function (r) { return !(G.Film && G.Film.on && G.Film.on(r)); }).map(function (r) { return G.regions[r].bg; })).forEach(function (b) { add('assets/bg/' + b + '.webp'); });
+    (G.screensNew ? [G.fireCamp() ? 'screens/camp-fire' : 'screens/camp'].concat('screens/map') : ['camp', 'map']).concat(G.cast3d ? 'title-3d' : 'title', Object.keys(G.regions || {}).filter(function (r) { return !(G.Film && G.Film.on && G.Film.on(r)); }).map(function (r) { return G.regions[r].bg; })).forEach(function (b) { add('assets/bg/' + b + '.webp'); });
     // the creatures: only the three starters here. With 109 of them the tablet has no room for all: G.preloadCast fetches
     // his team and the ones that are out today, a list shows small pictures (G.creatureThumb), and the rest come when met
     Object.keys(G.creatures || {}).forEach(function (id) { if (G.creatures[id].starter) { add(G.creatures[id].img); add(G.creatures[id].fallbackImg); } });

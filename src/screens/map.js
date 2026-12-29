@@ -22,7 +22,7 @@ window.G = window.G || {};
   };
   // the painted place itself takes a tap too: left, top, width, height on the stage
   var ART_NEW = {
-    bay: [0, 545, 415, 255], camp: [632, 488, 256, 290], forest: [885, 440, 395, 330], volcano: [900, 110, 340, 200], snow: [660, 236, 260, 224],
+    bay: [0, 545, 415, 255], camp: [606, 488, 282, 290], forest: [885, 440, 395, 330], volcano: [900, 110, 340, 200], snow: [660, 236, 260, 224],
     swamp: [150, 305, 360, 240], cave: [30, 60, 370, 225], sky: [762, 0, 205, 180]
   };
   // where the wild ones show: on or right beside the painting of their own place, so he sees where each one lives; clear of
@@ -202,10 +202,8 @@ window.G = window.G || {};
       var here = (params && params.guardianWon) || 'camp';
       function sign(rid, name) {
         var p = placeOf(rid, G.regions[rid]), a = ART_NEW[rid];
-        // the camp is the tree house itself: its door and windows shine, and its sign hangs from the branches over the door
-        var light = rid === 'camp' ? [[741, 712, 96, 118], [780, 662, 74, 80], [799, 718, 58, 62], [809, 565, 66, 62]].map(function (w) {
-          return '<i class="mk-lit" style="left:' + (w[0] - p.x) + 'px;top:' + (w[1] - p.y) + 'px;width:' + w[2] + 'px;height:' + w[3] + 'px"></i>';
-        }).join('') : '<i class="mk-glow"></i>';
+        // the camp is the camp by the fire (Steve, 2026-12-29): the fire itself glows (alive-new.js), its sign hangs over the tent
+        var light = rid === 'camp' ? '' : '<i class="mk-glow"></i>';
         return '<i class="mk-hit" style="left:' + (a[0] - p.x) + 'px;top:' + (a[1] - p.y) + 'px;width:' + a[2] + 'px;height:' + a[3] + 'px"></i>' + light +
           '<span class="mk-name">' + name + '</span>' + (rid === here ? '<i class="mk-here">' + G.icon('paw') + '</i>' : '');
       }

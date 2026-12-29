@@ -49,7 +49,7 @@ window.G = window.G || {};
       if (!G.profile) { G.go('title'); return; }
       var pr = now(); if (!pr) { G.go('camp'); return; }
       G.music('camp');
-      root.appendChild(G.el('div', 'bg dex-bg ' + (G.screensNew ? 'bg-camp-new' : 'bg-camp')));
+      root.appendChild(G.el('div', 'bg dex-bg ' + (G.fireCamp() ? 'bg-camp-fire' : G.screensNew ? 'bg-camp-new' : 'bg-camp')));
       root.appendChild(G.el('div', 'dex-shade'));
       var head = G.el('div', 'lv-head', star(pr.level, 'is-big pop-in')); head.setAttribute('aria-label', G.t('lv.mine', { n: pr.level }));
       root.appendChild(head);

@@ -28,7 +28,8 @@ window.G = window.G || {};
      Where the browser has no such list, or it stays empty, the state goes to 'look': the title then asks him to look himself. */
   // Steve's tablet, 2026-12-29: two minutes, then "look at the home screen", and nothing there. An empty list is now 'late',
   // which never sends him looking: he plays in full screen, and the state still turns 'ready' if the app comes after all.
-  var LOOK_AFTER = 60000, STOP_AFTER = 900000, EVERY = 3000, began = 0, asking = 0;
+  // On the boys' tablet it did come, after some minutes: five before it is called missing.
+  var LOOK_AFTER = 300000, STOP_AFTER = 900000, EVERY = 3000, began = 0, asking = 0;
   function to(s) { if (state !== s) { state = s; tell(); } }
   function there() {
     try { return navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps().then(function (a) { return !!(a && a.length); }, function () { return false; }) : Promise.resolve(false); }
@@ -48,7 +49,7 @@ window.G = window.G || {};
   }
   // a new yes starts the wait again; the event only starts it when the browser's own menu did the asking
   function adding() { offer = null; began = R.now(); to('adding'); follow(); }
-  window.addEventListener('appinstalled', function () { if (state === 'none' || R.now() - began > STOP_AFTER) adding(); });
+  window.addEventListener('appinstalled', function () { if (state === 'ready') return; if (state === 'none' || R.now() - began > STOP_AFTER) adding(); });
   if (onSite && !standalone()) there().then(function (yes) { if (yes) { offer = null; to('ready'); } });
   function standalone() {
     // the page in full screen from a tap looks like an app to the browser, but is none
@@ -88,7 +89,7 @@ window.G = window.G || {};
   };
   if (onSite && 'serviceWorker' in navigator && (location.protocol === 'https:' || local)) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').then(function () { setTimeout(keepAll, KEEP_AFTER); })
+      navigator.serviceWorker.register('sw.js').then(function () { setTimeout(keepAll, standalone() || (local && !qs.get('keepafter')) ? KEEP_AFTER : IN_BROWSER); })
         .catch(function () { /* the game runs fine without it */ });
     });
   }
@@ -99,7 +100,19 @@ window.G = window.G || {};
      (sw.js, CACHE). Before 2026-11-22 only the start-up files were kept and the rest only once used, so the boys'
      tablets, offline on a trip, opened the game with no creatures and no voice.
        G.install.offline()  { state: 'none' | 'working' | 'ready' | 'partial', done, total }  for the grown-ups' page */
-  var CACHE = 'gmtest-v1', KEPT = 'offline-kept.json', KEEP_AFTER = 2500, AT_ONCE = 3;
+  var CACHE = 'gmtest-v1', KEPT = 'offline-kept.json', KEEP_AFTER = 2500, AT_ONCE = 6, WHILE_PLAYING = 3;
+  // The app first, the 5,500 files after (Steve, 2026-12-29: "why does it take this long"). They share his network, so in the
+  // browser the files wait a little for him to ask for the app, and stand still while the tablet fetches it. In the app they
+  // go on where they stopped, and the title shows how far they are. Fewer at a time while he plays
+  var IN_BROWSER = +qs.get('keepafter') || 20000;
+  function held() { return state === 'adding'; }
+  function turn(k, over) { // over(): nothing left to fetch, so nobody is kept waiting for his turn
+    return new Promise(function (go) {
+      (function look() {
+        if (over() || (!held() && (k < WHILE_PLAYING || !G.current || G.current() === 'title'))) go(); else R.setTimeout(look, 500);
+      })();
+    });
+  }
   var off = { state: 'none', done: 0, total: 0 };
   function abs(u) { return new URL(u, location.href).href; }
   function readKept(cache) {
@@ -140,8 +153,10 @@ window.G = window.G || {};
             if (!todo.length) return;
             off.state = 'working'; tell();
             var i = 0, sinceSave = 0, failed = 0;
-            function one() {
-              if (i >= todo.length || failed > 20) return Promise.resolve();
+            function over() { return i >= todo.length || failed > 20; }
+            function one(k) { return turn(k, over).then(function () { return next(k); }); }
+            function next(k) {
+              if (over()) return Promise.resolve();
               var f = todo[i++], url = abs(f[0]);
               // the header tells the worker that this fetch is kept here, so it does not store it a second time
               return fetch(url, { cache: 'no-cache', headers: { 'X-Gromonsters-Keep': '1' } }).then(function (res) {
@@ -151,10 +166,10 @@ window.G = window.G || {};
                   kept.files[f[0]] = f[1]; off.done++; tell();
                   if (++sinceSave >= 40) { sinceSave = 0; return writeKept(cache, kept); }
                 }, function () { failed++; });
-              }, function () { failed++; }).then(one);
+              }, function () { failed++; }).then(function () { return one(k); });
             }
             var runs = [];
-            for (var k = 0; k < AT_ONCE; k++) runs.push(one());
+            for (var k = 0; k < AT_ONCE; k++) runs.push(one(k));
             return Promise.all(runs).then(function () { return writeKept(cache, kept); }).then(function () { settle(kept, list); });
           });
         });
@@ -167,6 +182,7 @@ window.G = window.G || {};
   }
   G.install.offline = function () { return { state: off.state, done: off.done, total: off.total }; };
   G.install.keepAll = keepAll;
+  G.install.inApp = function () { return onSite && standalone(); };
   // a network that comes back mid-visit finishes the job
   window.addEventListener('online', function () { if (onSite) setTimeout(keepAll, KEEP_AFTER); });
 })();

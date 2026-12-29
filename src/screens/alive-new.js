@@ -110,7 +110,7 @@ window.G = window.G || {};
   function mapLife(root, before) {
     var calm = still(), al = G.el('div', 'al al-map'); al.setAttribute('aria-hidden', 'true');
     root.insertBefore(al, before);
-    glows(al, [[780, 663, 70, '255,214,110', 'is-fire'], [702, 657, 60, '255,214,110', 'is-fire']]);
+    glows(al, [[751, 744, 84, '255,150,60', 'is-fire']]);   // the camp's fire
     if (!calm) {
       piece(al, 'crown-home', 'is-sway', 0);
       Object.keys(PLACE).forEach(function (rid) { if (G.unlocked(rid)) PLACE[rid](al); });

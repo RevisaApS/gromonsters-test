@@ -228,7 +228,7 @@ window.G = window.G || {};
   function starterLand(root, body) {
     var me = G.screens.setup;
     if (me.aur) { me.aur.destroy(); me.aur = null; }
-    ['.bg-camp', '.bg-camp-new', '.setup-shade', '.setup-aurora'].forEach(function (q) { var el = root.querySelector(q); if (el) el.remove(); });
+    ['.bg-camp', '.bg-camp-new', '.bg-camp-fire', '.setup-shade', '.setup-aurora'].forEach(function (q) { var el = root.querySelector(q); if (el) el.remove(); });
     root.insertBefore(G.el('div', 'bg bg-starter-new'), body);
   }
 
@@ -289,7 +289,7 @@ window.G = window.G || {};
       sid = G.screenId;
       if (G.profile) G.closeProfile();
       G.music('title');
-      root.appendChild(G.el('div', 'bg ' + (G.screensNew ? 'bg-camp-new' : 'bg-camp')));   // the tree house he is about to move into
+      root.appendChild(G.el('div', 'bg ' + (G.fireCamp() ? 'bg-camp-fire' : G.screensNew ? 'bg-camp-new' : 'bg-camp')));   // the camp he is about to move into: an empty seat by the fire
       root.appendChild(G.el('div', 'setup-shade'));
       var cv = G.el('canvas', 'setup-aurora'); root.appendChild(cv);
       this.aur = G.aurora(cv, 3);

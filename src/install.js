@@ -5,25 +5,51 @@
      G.install.offered()   true on the published page (or with ?install=1) when not already running as an app
      G.install.ready()     true when the browser's own install dialog can be shown now
      G.install.prompt()    shows it -> Promise of 'accepted' | 'dismissed' | 'none'
+     G.install.app()       how far the app itself is: 'none' | 'adding' (he said yes, the tablet is at work) | 'look' (it should
+                           be on the home screen, but the browser cannot say so) | 'ready' (the browser sees it there)
      G.install.platform()  'ios' | 'android' | 'other'
      G.install.onChange(fn) -> a function that stops the calls
    It also starts sw.js there, which keeps a copy of what the tablet has loaded so the game still opens without a network. */
 window.G = window.G || {};
 (function () {
   'use strict';
-  var G = window.G, offer = null, installed = false, subs = [];
+  var G = window.G, offer = null, state = 'none', subs = [], R = G.clock.real;
   var qs = new URLSearchParams(location.search);
   var local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
   var onSite = !local || qs.get('install') === '1';
   function tell() { subs.slice().forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; tell(); });
-  window.addEventListener('appinstalled', function () { offer = null; installed = true; tell(); });
+  /* The browser says `accepted` at once, and then the tablet works in silence for up to some minutes before the icon is on
+     the home screen (Steve, 2026-12-29: "nothing tells me what's going on"). `appinstalled` may come before the icon does.
+     The sure sign is getInstalledRelatedApps: it names this app (manifest, related_applications) once it is really there.
+     Where the browser has no such list, or it stays empty, the state goes to 'look': the title then asks him to look himself. */
+  var LOOK_AFTER = 120000, STOP_AFTER = 900000, EVERY = 3000, began = 0, asking = 0;
+  function to(s) { if (state !== s) { state = s; tell(); } }
+  function there() {
+    try { return navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps().then(function (a) { return !!(a && a.length); }, function () { return false; }) : Promise.resolve(false); }
+    catch (e) { return Promise.resolve(false); }
+  }
+  function follow() {
+    R.clearTimeout(asking);
+    there().then(function (yes) {
+      if (state === 'ready') return;
+      if (yes) { offer = null; to('ready'); return; }
+      var t = R.now() - began;
+      if (t > LOOK_AFTER) to('look');
+      if (t < STOP_AFTER) { R.clearTimeout(asking); asking = R.setTimeout(follow, EVERY); }
+    });
+  }
+  // a new yes starts the wait again; the event only starts it when the browser's own menu did the asking
+  function adding() { offer = null; began = R.now(); to('adding'); follow(); }
+  window.addEventListener('appinstalled', function () { if (state === 'none' || R.now() - began > STOP_AFTER) adding(); });
+  if (onSite && !standalone()) there().then(function (yes) { if (yes) { offer = null; to('ready'); } });
   function standalone() {
     try { return matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true; }
     catch (e) { return false; }
   }
   G.install = {
-    offered: function () { return onSite && !installed && !standalone(); },
+    offered: function () { return onSite && !standalone(); },
+    app: function () { return state; },
     ready: function () { return !!offer; },
     platform: function () {
       var ua = navigator.userAgent || '';
@@ -35,7 +61,7 @@ window.G = window.G || {};
       var e = offer; offer = null; // the browser lets an offer be shown once
       try {
         return Promise.resolve(e.prompt()).then(function () { return e.userChoice; })
-          .then(function (c) { tell(); return (c && c.outcome) || 'dismissed'; }, function () { tell(); return 'none'; });
+          .then(function (c) { if (c && c.outcome === 'accepted') adding(); else tell(); return (c && c.outcome) || 'dismissed'; }, function () { tell(); return 'none'; });
       } catch (er) { tell(); return Promise.resolve('none'); }
     },
     onChange: function (fn) { subs.push(fn); return function () { subs = subs.filter(function (f) { return f !== fn; }); }; }

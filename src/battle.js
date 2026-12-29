@@ -1809,7 +1809,7 @@ window.G = window.G || {};
     function mark(side, ok) { popNumber(side, ok ? ICON.check : ICON.cross, 'is-mark ' + (ok ? 'is-yes' : 'is-no')); }
     // Does the wild one explain a task this turn, or only strike? (night 2026-12-28: a new child in class 1 spent 29% of his
     // first fifteen minutes watching it think.) Every other turn, and not right after he missed: then he has just had
-    // his own help. Never more than two turns in a row without: new steps open when it shows them (brain.shown), also for
+    // his own help. On the other turns it answers a task in silence before it strikes (quickSolve). Never more than two turns in a row without: new steps open when it shows them (brain.shown), also for
     // a child who misses a lot. A step he must be shown before he can play (turn()) is always shown. It strikes every
     // turn, as hard as before. ?explain=every: it explains every turn, as it did until then.
     function explainsNow() {
@@ -1968,6 +1968,32 @@ window.G = window.G || {};
       R.classList.remove('is-wildturn');
       S.watch = null; S.watchSay = null;
     }
+    /* Every hit is earned by a task (Steve, 2026-12-29: "Crabbi just hit me without solving a task itself"). On a turn where it
+       explains nothing (explainsNow), or has explained before, it still answers one, quick and without a word: he sees the task, then the right answer
+       lights, then it strikes. About two seconds, one he can play himself, and nothing is counted. */
+    function easyTask() {
+      var skip = function (t) { return t.ui === 'breathe' || seen(t); }, p = S.lastPower || wildC.power;
+      // answer cards read fastest; a new child may know only steps with another screen, and that is better than a hit with no task
+      try { return brain && brain.easy ? brain.easy({ power: p, ui: 'choice', skip: skip }) || brain.easy({ power: p, skip: skip }) : null; } catch (e) { console.error('brain.easy', e); return null; }
+    }
+    async function quickSolve(task) {
+      if (!task) return;
+      clearTimeout(lineTimer); lineEl.classList.remove('is-on');   // his praise ends where its task begins
+      var sol = solutionFor(task);
+      S.task = task; S.solution = sol;
+      panel.className = 'bt-panel panel is-busy pow-' + (task.power || 'tal');
+      promptEl.textContent = task.prompt || ''; promptEl.className = 'bt-prompt h' + ((task.prompt || '').length > 34 ? ' is-long' : '');
+      filmSetFit(task);
+      S.ui = G.TaskUI.render(taskHost, task, { onAnswer: function () {}, solution: null, fighter: wildC.id });
+      S.ui.lock(); S.ui.el.classList.add('is-theirs');
+      filmClose('w', task);   // the film look shows a task only in the close-up; the strike opens the view again
+      W.wrap.classList.add('is-thinking');
+      await w(1200);
+      W.wrap.classList.remove('is-thinking');
+      S.ui.show(sol); S.ui.el.classList.add('is-right');
+      sfx('pick'); mark(W, true); call(W.m, 'hop');
+      await w(700);
+    }
     async function wildTurn() {
       var tapped = takeTap();
       setPhase('busy');
@@ -1990,8 +2016,12 @@ window.G = window.G || {};
       sfx('open');
       call(W.m, 'hop');
       await w(250); // the banner stays up while its task appears and is read out: no waiting for it
-      if (!task) { await wildStrike(); R.classList.remove('is-wildturn'); return; }
+      if (!task) { await quickSolve(easyTask()); await wildStrike(); R.classList.remove('is-wildturn'); return; }
       use(task);
+      // new to him, missed lately or hard for him: explained step by step. One it has explained before is only answered (Steve, 2026-12-29)
+      if (!must && !slip && !asks && !o.finish && !AS_BEFORE && !G.explainEvery && task.teach !== 'missed' && task.know !== 'new' && task.know !== 'hard' && (watched[task.step || task.id] | 0) > 0) {
+        S.explained = false;   // nothing was explained: the next turn may be
+        await quickSolve(task); await wildStrike(); R.classList.remove('is-wildturn'); return; }
       var sol = solutionFor(task);
       S.task = task; S.solution = sol; S.watch = { teach: task.teach || null };
       // its task, in the same picture he knows, locked: nothing here is his to tap but the arrow

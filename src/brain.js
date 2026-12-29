@@ -1343,6 +1343,21 @@
         st.rng = rng.s;
         return t;
       },
+      // One he can already do, to be shown with its answer in a moment: a step at or below his own that he knows. It counts nothing and is not remembered: he may still be asked the very same question.
+      easy: function (o) {
+        var on = active().filter(function (p) { return HARD.indexOf(p) >= 0; }), t = null;
+        [o && o.power].concat(U.shuffle(on)).some(function (p) {
+          if (on.indexOf(p) < 0) return false;
+          var steps = lad(p), top = Math.min(st.p[p].si, steps.length - 1);
+          return U.shuffle(steps.filter(function (s, i) { return i <= top && knows(p, s.id); })).some(function (s) {
+            t = fresh1(p, s, null, false, true, o && o.skip);
+            if (t && ((o && o.ui && t.ui !== o.ui) || (o && o.skip && o.skip(t)))) t = null;
+            return !!t;
+          });
+        });
+        st.rng = rng.s;
+        return t;
+      },
       pending: function (power) { var s = HARD.indexOf(power) >= 0 && lad(power).length ? pending(power) : null; return s ? s.id : null; },
       // For the parent page and tests: how the wild one's topics are weighted right now.
       teachWeights: function () {

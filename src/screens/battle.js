@@ -11,7 +11,7 @@ window.G = window.G || {};
   // first step with numbers to 20 (t45), 100 in class 2, 1000 from class 3. The small games pick their numbers by it
   G.numbersTo = function () {
     var at = mathsClass(); if (at !== 1) return at < 1 ? 10 : at < 3 ? 100 : 1000;
-    try { var ids = G.Content.tal.steps.map(function (x) { return x.id; }), i = ids.indexOf(G.brain.summary().tal.stepId); return i >= 0 && i >= ids.indexOf('t45') ? 20 : 10; } catch (e) { return 10; }
+    try { var ids = G.Content.tal.steps.map(function (x) { return x.id; }), i = ids.indexOf(G.brain.summary().tal.stepId), at20 = ids.indexOf('t45'); return at20 >= 0 && i >= at20 ? 20 : 10; } catch (e) { return 10; }
   };
   function mathsClass() {
     try { var tal = G.brain.summary().tal, id = tal && tal.stepId, s = G.Content.tal.steps.filter(function (x) { return x.id === id; })[0]; if (s) return s.grade; } catch (e) { console.error('mathsClass', e); }

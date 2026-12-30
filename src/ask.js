@@ -104,7 +104,7 @@
     return {
       id: 'tal.ask:' + (up ? 'most' : 'least') + a + '.' + b, power: 'tal', step: 'ask', grade: 0, ui: 'choice', prompt: q, say: q, visual: null,
       choice: { options: set.map(function (n) { return { visual: heap(n) }; }), correct: set.indexOf(right), cols: 2 },
-      how: [a, b].map(function (n) { return { text: String(n), say: (da ? 'Der er ' : 'There are ') + n + '.', visual: heap(n) }; }).concat({ text: String(right), say: da ? 'Den her.' : 'This one.', visual: heap(right) }),
+      how: [a, b].map(function (n) { return { text: String(n), say: (da ? 'Der er ' : n === 1 ? 'There is ' : 'There are ') + n + '.', visual: heap(n) }; }).concat({ text: String(right), say: da ? 'Den her.' : 'This one.', visual: heap(right) }),
       key: { type: 'more', up: up }, hard: KINDS[kind].hard(a, b)
     };
   }

@@ -142,9 +142,11 @@ window.G = window.G || {};
         await reveal;
       } else await G.tierReveal(root, id, on);
       if (!on()) return;
+      var wasSeated = seated;
       seat(); friendHeart();
       var joined = G.onTeam(id), msg = G.t(joined ? 'camp.joined' : 'camp.friend', { name: name(id) });
-      H.glad(id);   // on its seat, or on the grass by the fire
+      if (!joined && !wasSeated) setTimeout(function () { if (on()) H.glad(id); }, 650);
+      else H.glad(id);   // on its seat, or on the grass by the fire
       G.sfx('win'); G.fxCall('confetti', 1800);
       var l = line('<span class="cel-big">' + msg + '</span>', G.tierClass(id));
       G.say(msg);

@@ -3,19 +3,19 @@
 
      one row: { id, player, kind, happened_at, game_version, test, data }
      data always holds: tablet (a random id kept on this tablet), visit (a random id for this page load), ms (since load).
-     Not on a `feedback` row: they would lead from a note to the player's other rows. Such a row goes in a request of its
+     Not on a `feedback` row: they would lead from a note to the rows that carry the name. Such a row goes in a request of its
      own too, and knows only its day: happened_at and received_at are both noon of that day (dayOnly), and its details say in
      which order things happened, not how many seconds apart
 
    Who: `player` is a random id kept on the player's own save (profile.logId, "p_" and 16 hex digits, made the first time
    a row needs it). Before a player is open (the title, setup) it is "-". Nothing else is ever let in there (playerId), so
    the typed name can not get in, and a row an older version left waiting on the tablet under a name goes as "-".
-   A row of the kind `feedback` has not even that id: there `player` is always "-", and every name on this tablet is taken
-   out of what the grown-up typed (nameless).
+   A row of the kind `feedback` never has any player id at all: there `player` is always "-", and the names of the children
+   on this tablet are taken out of what the grown-up typed (noNames).
 
    What is never sent: the name typed under "Dit navn", the question text, the words he spells, anything spoken, any
    picture or sound, anything a child types. In the texts that can hold one (a grown-up's note, its details, the message
-   of a script error) every player's name on this tablet is taken out first (nameless). Rows are built from named
+   of a script error) every player's name on this tablet is taken out first (withoutNames). Rows are built from named
    fields picked here (fromTask), never by copying a task, and every value in
    `data` must pass slim(): numbers, true/false and short tokens without spaces. Free text reaches a row only in the
    two grown-up kinds of slice 9 (FREE): `feedback` (data.text, a note from the grown-ups' page or one given as "Voksen"
@@ -57,7 +57,7 @@ window.G = window.G || {};
   var ADOPT_MS = 30000;   // a visit's copy with no heartbeat for this long belongs to a visit that is gone
   var BEAT_MS = 5000;
   var TOKEN = /^[A-Za-z0-9_.:+-]{1,40}$/;
-  var KINDS = ['open', 'close', 'battle_start', 'answer', 'watch', 'battle_end', 'friend', 'growth', 'step', 'setup', 'error', 'stall', 'feedback', 'voice_flag'];
+  var KINDS = ['open', 'close', 'screen', 'battle_start', 'answer', 'watch', 'battle_end', 'mini_start', 'mini_round', 'mini_end', 'friend', 'growth', 'step', 'setup', 'error', 'stall', 'feedback', 'voice_flag'];
   // slice 9: the only rows that carry free text, each in one named field, written by a grown-up: a note from the
   // grown-ups' page ("Skriv til Steve") or a note given as a grown-up on the notes card (src/feedback.js), and a voice line flagged on voice.html. Everything else still goes through slim().
   var FREE = { feedback: { field: 'text', max: 1000 }, voice_flag: { field: 'line', max: 300 } };
@@ -74,10 +74,31 @@ window.G = window.G || {};
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
+  // Remove lone UTF-16 surrogates without RegExp lookbehind (Safari/iPadOS < 16.4 compatibility).
+  function stripSurrogates(s) {
+    var out = '', i, c, n;
+    for (i = 0; i < s.length; i++) {
+      c = s.charCodeAt(i);
+      if (c >= 0xD800 && c <= 0xDBFF) {
+        n = i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+        if (n >= 0xDC00 && n <= 0xDFFF) { out += s[i] + s[i + 1]; i++; }
+      } else if (c < 0xDC00 || c > 0xDFFF) out += s[i];
+    }
+    return out;
+  }
+
   // The only two things `player` can be: nobody yet, or a player's random id. Both fit the table's check (1 to 40 characters).
   var LOG_ID = /^p_[0-9a-f]{16}$/;
   function playerId(v) { return typeof v === 'string' && LOG_ID.test(v) ? v : '-'; }
   function newLogId() { var h = uuid().replace(/-/g, ''); return 'p_' + h.slice(0, 12) + h.slice(-4); }   // without the uuid's fixed digits
+  function cleanName(v) {
+    var s = typeof v === 'string' ? v : (v == null ? '' : String(v));
+    try { s = s.normalize('NFC'); } catch (e) { /* keep as is */ }
+    s = stripSurrogates(s)
+      .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ')
+      .replace(/\s+/g, ' ').trim();
+    return Array.from(s).slice(0, 40).join('').trim();
+  }
 
   // Every name in the list out of a text, also with an s after it, as whole words in small or capital letters
   function withoutNames(v, names) {
@@ -85,19 +106,28 @@ window.G = window.G || {};
     // the longest first, so a name inside a longer one leaves nothing of it behind
     (names || []).map(function (n) { return nfc(n).trim(); }).filter(Boolean).sort(function (a, b) { return b.length - a.length; }).forEach(function (n) {
       var body = n.split(/\s+/).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('[\\s_]+');   // an error's token has _ for a space
-      t = t.replace(new RegExp('(?<![\\p{L}\\p{N}])' + body + '(?=s?(?![\\p{L}\\p{N}]))', 'giu'), '(navn)');
+      t = t.replace(new RegExp(body, 'giu'), function (m, off, str) {
+        var before = off === 0 || !/[\p{L}\p{N}]$/u.test(str.slice(0, off));
+        var after = /^s?(?![\p{L}\p{N}])/iu.test(str.slice(off + m.length));
+        return before && after ? '(navn)' : m;
+      });
     });
     return t;
   }
 
   // Numbers, true/false and short tokens without spaces; an object or list one level down. Anything else is left out,
-  // and so is a token that is a player's name as it was typed.
+  // and so is a token that is a player's name (case-insensitively).
+  function isNamedToken(v, names) {
+    if (!names || !names.length) return false;
+    var lv = v; try { lv = lv.normalize('NFC'); } catch (e) {} lv = lv.toLowerCase();
+    return names.some(function (n) { if (!n) return false; var ln = String(n).trim(); try { ln = ln.normalize('NFC'); } catch (e) {} return ln && ln.toLowerCase() === lv; });
+  }
   function slim(v, depth, names) {
     depth = depth || 0;
     if (v == null) return undefined;
     if (typeof v === 'number') return isFinite(v) ? Math.round(v * 100) / 100 : undefined;
     if (typeof v === 'boolean') return v;
-    if (typeof v === 'string') return TOKEN.test(v) && (names || []).indexOf(v) < 0 ? v : undefined;
+    if (typeof v === 'string') return TOKEN.test(v) && !isNamedToken(v, names) ? v : undefined;
     if (depth >= 2) return undefined;
     if (Array.isArray(v)) return v.slice(0, 12).map(function (x) { return slim(x, depth + 1, names); }).filter(function (x) { return x !== undefined; });
     if (typeof v === 'object') {
@@ -116,13 +146,15 @@ window.G = window.G || {};
   function cleanText(v, max) {
     var s = typeof v === 'string' ? v : '';
     try { s = s.normalize('NFC'); } catch (e) { /* keep as is */ }
-    s = s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    s = stripSurrogates(s)
       .replace(/\r\n?/g, '\n')
       .replace(/[^\S\n]+/g, ' ')
       .replace(/(?!\n)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')
       .replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     return Array.from(s).slice(0, max).join('').trim();
   }
+  // names go out before the text is cut to its length, so no half of one is left at the end
+  function freeText(v, max, names) { return cleanText(withoutNames(cleanText(v, Infinity), names), max); }
   // The children's names out of a text: "(navn)" instead, also with an ending or a digit after it, and a name of more words
   // however they are parted. typed: a grown-up wrote the text. The game's own words and answers never hold a child's name on
   // purpose, so there a name of one or two characters is left alone: it is far more often an answer. A name that is a
@@ -136,9 +168,9 @@ window.G = window.G || {};
     function esc(s) { return s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }
     // a word with a capital first letter, the rest in any case
     function capital(w) { return Array.from(w).map(function (c, i) { var u = c.toUpperCase(), l = c.toLowerCase(); return u === l || u.length !== c.length || l.length !== c.length ? esc(c) : i ? '[' + u + l + ']' : u; }).join(''); }
-    function add(n, tail, cap) { pats.push({ n: n.length, re: new RegExp('(?<![\\p{L}\\p{N}])' + n.split(' ').map(cap ? capital : esc).join('[\\s-]+') + tail + '(?![\\p{L}\\p{N}])', cap ? 'gu' : 'giu') }); }
+    function add(n, tail, cap) { pats.push({ n: n.length, re: new RegExp(n.split(' ').map(cap ? capital : esc).join('[\\s-]+') + tail + '(?![\\p{L}\\p{N}])', cap ? 'gu' : 'giu') }); }
     (names || []).forEach(function (v) {
-      var n = cleanText(v, 40).replace(/\s+/g, ' '), long = Array.from(n).length, parts = n.split(' ');
+      var n = cleanName(v), long = Array.from(n).length, parts = n.split(' ');
       if (!/\p{L}/u.test(n)) return;              // only digits or signs: that is a number, not a name
       if (long < 3) { if (typed && long === 2) add(n, DIGITS, true); return; }
       if (WORDS.indexOf(n.toLowerCase()) >= 0) add(n, "['’]?[sS]?\\p{N}*", true);
@@ -146,16 +178,15 @@ window.G = window.G || {};
       else { add(n, DIGITS); add(n, '(?:e|en|ens|er|ers|et)\\p{N}*', true); }   // a short one is the start of many words
       if (parts.length > 1) parts.forEach(function (w) { if (Array.from(w).length > 2 && /\p{L}/u.test(w)) add(w, DIGITS, true); });
     });
-    pats.sort(function (a, b) { return b.n - a.n; }).forEach(function (p) { t = t.replace(p.re, '(navn)'); });
+    pats.sort(function (a, b) { return b.n - a.n; }).forEach(function (p) {
+      t = t.replace(p.re, function (m, off, str) {
+        return off === 0 || !/[\p{L}\p{N}]$/u.test(str.slice(0, off)) ? '(navn)' : m;
+      });
+    });
     return t;
   }
   // a player's made-up id, saved with the profile: random, never made from the name. src/feedback.js marks his notes with it
   function idOf(p) { if (!TOKEN.test(p.nid || '')) p.nid = uuid(); return p.nid; }
-  // what every text goes through before it is kept or sent: first each name exactly as it is, whatever word it may be too
-  // (withoutNames), then the endings, digits and first names of longer ones (noNames)
-  function nameless(text, names, typed) { return noNames(withoutNames(text, names), names, typed); }
-  // names go out before the text is cut to its length, so no half of one is left at the end
-  function freeText(v, max, names, typed) { return cleanText(nameless(cleanText(v, Infinity), names, typed), max); }
   // What happened on the screen, for a note with a thumb down (src/feedback.js). Every field there is stands here by name;
   // anything else is dropped. 't': one short word of the game's own code. 'n': a number. 'b': true or false. A number: the
   // game's own words, at most that long. [what, most]: a list.
@@ -170,7 +201,7 @@ window.G = window.G || {};
   };
   function pick(v, as, names) {
     if (v == null) return undefined;
-    if (as === 't') return typeof v === 'string' && /^[A-Za-z0-9_.:+-]{1,60}$/.test(v) && withoutNames(v, names) === v ? v : undefined;
+    if (as === 't') return typeof v === 'string' && /^[A-Za-z0-9_.:+-]{1,60}$/.test(v) ? (names && names.length && withoutNames(v, names) !== v ? undefined : v) : undefined;
     if (as === 'n') return typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : undefined;
     if (as === 'b') return typeof v === 'boolean' ? v : undefined;
     if (typeof as === 'number') return typeof v === 'string' ? freeText(v, as, names) || undefined : undefined;
@@ -182,7 +213,7 @@ window.G = window.G || {};
   }
   function details(v, names) { return pick(v, DETAILS, names); }
   // the same without the seconds, for a note that is sent: how long he was on the screen, and how long ago each thing
-  // happened, would fit the other rows of that visit and no others
+  // happened, would fit the named rows of that visit and no other
   function sentDetails(v, names) {
     var d = details(v, names);
     if (d) { delete d.secs; (d.events || []).forEach(function (e) { delete e.ago; }); }
@@ -272,20 +303,21 @@ window.G = window.G || {};
     function isNote(r) { return !!r && r.kind === 'feedback'; }
     function front(rows) { var n = 1; while (n < rows.length && n < BATCH && isNote(rows[n]) === isNote(rows[0])) n++; return n; }
     function chunks(rows) { rows = rows.slice(); var out = []; while (rows.length) out.push(rows.splice(0, front(rows))); return out; }
-    // a row that has waited since an older version: without the name it was made under, wherever it stands in it. A note
-    // also without the ids and the time it was made with. Its row id stays, so if it did land once, the server still
-    // answers 409. A row of this version comes out as it went in
+    // clean any row an older version left waiting: strip typed names from player, errors, and notes; strip ids/seconds from notes
     function cleanOld(r) {
       if (!r || typeof r !== 'object') return r;
-      var under = typeof r.player === 'string' && playerId(r.player) === '-' && r.player !== '-' && !/^#\d$/.test(r.player) ? r.player : '', all = names().concat(under);
-      r.player = isNote(r) ? '-' : playerId(r.player);
-      if (r.kind === 'error' && r.data && r.data.msg) r.data.msg = msgCode(r.data.msg, all);
-      if (!isNote(r)) return r;
-      var d = r.data = r.data && typeof r.data === 'object' && !Array.isArray(r.data) ? r.data : {};
-      if (typeof d.text === 'string') d.text = freeText(d.text, FREE.feedback.max, all, true);
-      delete d.tablet; delete d.visit; delete d.ms;
-      if (d.details) d.details = sentDetails(d.details, all);
-      r.happened_at = r.received_at = /T12:00:00\.000Z$/.test(r.happened_at) ? r.happened_at : dayOnly(Date.parse(r.happened_at)) || dayOnly(now());   // a day stays that day, in every time zone
+      var oldPlayer = r.player;
+      var allNames = names().concat(playerId(oldPlayer) === '-' && oldPlayer && oldPlayer !== '-' ? [oldPlayer] : []);
+      if (isNote(r)) {
+        var d = r.data = r.data && typeof r.data === 'object' && !Array.isArray(r.data) ? r.data : {};
+        if (typeof d.text === 'string') d.text = cleanText(withoutNames(noNames(cleanText(d.text, Infinity), allNames, true), allNames), FREE.feedback.max);
+        r.player = '-'; delete d.tablet; delete d.visit; delete d.ms;
+        if (d.details) d.details = sentDetails(d.details, allNames);
+        r.happened_at = r.received_at = /T12:00:00\.000Z$/.test(r.happened_at) ? r.happened_at : dayOnly(Date.parse(r.happened_at)) || dayOnly(now());
+        return r;
+      }
+      r.player = playerId(r.player);
+      if (r.kind === 'error' && r.data && r.data.msg) r.data.msg = msgCode(r.data.msg, allNames);
       return r;
     }
     function adopt() {
@@ -388,7 +420,7 @@ window.G = window.G || {};
         var free = FREE[kind];
         if (free) {
           // a flagged voice line is the game's own recorded sentence, from its public list: it is sent word for word
-          var tx = freeText(data && data[free.field], free.max, kind === 'voice_flag' ? [] : names(), true);
+          var tx = kind === 'voice_flag' ? cleanText(data && data[free.field], free.max) : cleanText(withoutNames(noNames(cleanText(data && data[free.field], Infinity), names(), true), names()), free.max);
           if (!tx && !(kind === 'feedback' && (d.thumb === 'up' || d.thumb === 'down'))) return null; // an empty note is not sent; a thumb alone is one
           if (tx) d[free.field] = tx;
         }
@@ -465,7 +497,42 @@ window.G = window.G || {};
     return true;
   }
 
-  G.Playlog = { create: create, nologSettle: nologSettle, playerId: playerId, newLogId: newLogId, withoutNames: withoutNames, noNames: noNames, nameless: nameless, idOf: idOf, cleanText: cleanText, FREE: FREE, slim: slim, details: details, DETAILS: DETAILS, fromTask: fromTask, KINDS: KINDS, MAX_QUEUE: MAX_QUEUE, BATCH: BATCH };
+  // Shared helper for the 8 small games: one run id ties mini_start, mini_round and mini_end together.
+  // Never takes names, words or task text — only numbers, booleans and fixed tokens that pass slim().
+  function miniLog(game, info) {
+    info = info || {};
+    var id = uuid().slice(0, 8), t0 = Date.now(), rt = t0, rounds = 0, clean = 0, slipsTotal = 0;
+    var step0 = typeof info.step === 'number' ? info.step : undefined, stepLast = step0, ended = false;
+    function send(kind, d) { try { if (G.playlog && G.playlog.on) G.playlog.log(kind, d); } catch (e) { /* ignore */ } }
+    var start = { mini: id, game: game, back: info.back, grade: info.grade, step: step0, reach: info.reach };
+    if (info.again) start.again = true;
+    send('mini_start', start);
+    return {
+      id: id,
+      ask: function () { rt = Date.now(); },
+      round: function (r) {
+        r = r || {};
+        rounds++;
+        var sl = Math.max(0, r.slips | 0);
+        if (sl === 0) clean++;
+        slipsTotal += sl;
+        var sAfter = typeof r.step_after === 'number' ? r.step_after : (typeof r.step === 'number' ? r.step : undefined);
+        if (sAfter !== undefined) stepLast = sAfter;
+        var d = { mini: id, game: game, round: rounds, grade: r.grade != null ? r.grade : info.grade, step: r.step, step_after: sAfter, reach: r.reach != null ? r.reach : info.reach, slips: sl, first_try: sl === 0, secs: Math.round((Date.now() - rt) / 100) / 10 };
+        if (r.hinted) d.hinted = true;
+        send('mini_round', d);
+        rt = Date.now();
+      },
+      end: function (completed) {
+        if (ended) return;
+        ended = true;
+        send('mini_end', { mini: id, game: game, completed: !!completed, rounds: rounds, clean_rounds: clean, slips_total: slipsTotal, step_from: step0, step_to: stepLast, secs: Math.round((Date.now() - t0) / 1000) });
+      }
+    };
+  }
+
+  G.miniLog = miniLog;
+  G.Playlog = { create: create, miniLog: miniLog, nologSettle: nologSettle, playerId: playerId, newLogId: newLogId, cleanName: cleanName, withoutNames: withoutNames, noNames: noNames, idOf: idOf, cleanText: cleanText, FREE: FREE, slim: slim, details: details, DETAILS: DETAILS, fromTask: fromTask, KINDS: KINDS, MAX_QUEUE: MAX_QUEUE, BATCH: BATCH };
   if (typeof module !== 'undefined' && module.exports) { module.exports = G.Playlog; return; }
 
   // ---------------- in the page ----------------
@@ -478,8 +545,9 @@ window.G = window.G || {};
     return p.logId;
   }
   // every player's name on this tablet
-  function names() { return ((G.data && G.data.profiles) || []).concat(G.profile || []).map(function (p) { return String((p && p.name) || '').trim(); }); }
-  G.Playlog.namesHere = names;
+  function namesHere() { return ((G.data && G.data.profiles) || []).concat(G.profile || []).map(function (p) { return String((p && p.name) || '').trim(); }); }
+  var names = namesHere;
+  G.Playlog.namesHere = namesHere;
   try { nologSettle(location.search, G.settings, G.save, (function () { try { return window.localStorage; } catch (e) { return null; } })()); } catch (e) { /* never stops the game */ }
   var log;
   try {
@@ -490,7 +558,7 @@ window.G = window.G || {};
       search: location.search, hostname: location.hostname,
       online: function () { return navigator.onLine !== false; },
       allowed: allowed,
-      player: playerLabel, names: names,
+      player: playerLabel, names: namesHere,
       now: Date.now, perf: function () { return performance.now(); }
     });
   } catch (e) { log = Object.create(NONE); }
@@ -524,14 +592,17 @@ window.G = window.G || {};
   function handover() {
     try {
       if (at === null || hidden) return;
+      if (!allowed()) { live = false; return; }
       // turned on in the middle of a visit: the time counts from now, never from before the yes
-      if (!live) { if (allowed()) logOpen(false); return; }
+      if (!live) { logOpen(false); return; }
       var w = playerLabel();
       if (w === at) return;
       raw('close', { secs: Math.round((Date.now() - opened) / 1000), screen: screenNow(), handover: true }, at);
       logOpen(false, true);
     } catch (e) { /* ignore */ }
   }
+  var rawSetOn = log.setOn;
+  log.setOn = function (on) { if (!on) live = false; return rawSetOn(on); };
   log.log = function (kind, data, as) { handover(); return raw(kind, data, as); };
   ['answer', 'watch'].forEach(function (k) { var f = log[k]; log[k] = function (task, info) { handover(); return f(task, info); }; });
   setInterval(handover, 1000);

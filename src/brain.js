@@ -1466,10 +1466,11 @@
         if (Array.isArray(st.nd) && st.nd.indexOf(today) < 0) { st.nd.push(today); if (st.nd.length > NEW_DAYS) delete st.nd; }
         var morning = Array.isArray(P.uy) && P.uy[0] === today ? stepById(task.power, P.uy[1]) : null;
         if (!morning && cur) { P.uy = [today, cur.id]; morning = { index: was }; }
-        var room = Array.isArray(st.nd) || (placing && P.uf) || !morning ? Infinity : Math.max(0, morning.index + DAY_UP - was);
+        var cap = Array.isArray(st.nd) || (placing && P.uf) || !morning ? Infinity : morning.index + DAY_UP;
+        var room = cap === Infinity ? Infinity : Math.max(0, cap - was);
         // one step up, past the new ones an old save was already past: those may be more than the day's steps, so his first
         // move of the day always goes through, or he would stand there for ever
-        function oneUp() { var n = upFrom(task.power, P.si) - P.si; return n <= room || room === DAY_UP ? 1 : 0; }
+        function oneUp() { var n = upFrom(task.power, P.si) - P.si; return n <= room || room >= DAY_UP ? 1 : 0; }
         // an old save's way up: how many of `up` steps he takes. Never past the day's limit, never onto a step that would
         // hold him, and into a higher class only by the staircase (one step, on answers given here)
         function comeUp(up, stairs) {
@@ -1530,9 +1531,9 @@
           while (up > 1 && ends(up) > room) up--;
           if (up === 1) up = oneUp();
           if (up > 0 && P.si < steps.length - 1) {
-            P.si = Math.min(steps.length - 1, P.si + up);
-            while (P.si < top && skip14(task.power, P.si)) P.si++;
-            P.h[steps[P.si].id] = []; P.run = 0; out.stepUp = true;
+            var next = Math.min(steps.length - 1, P.si + up);
+            while (next < top && skip14(task.power, next)) next++;
+            if (next <= cap || room >= DAY_UP) { P.si = next; P.h[steps[P.si].id] = []; P.run = 0; out.stepUp = true; }
           } else if (down > 0 && P.si > 0) {
             P.si = Math.max(0, P.si - down);
             while (P.si > 0 && skip14(task.power, P.si)) P.si--;
@@ -1544,12 +1545,13 @@
           var two = P.le.slice(-3), miss2 = two.filter(function (x) { return !x[1]; }).length, hop = 0;
           if (!ft && aim <= P.si - FAR && miss2 >= 2) hop = -Math.min(P.si - aim, HOP);
           else if (ft && aim >= P.si + FAR && P.le.slice(-2).every(function (x) { return x[1]; }) && !(cur.heart && !heartAllRight(cur) && aim < P.si + 3)) hop = Math.min(aim - P.si, HOP);
-          if (hop > 0) hop = Math.min(comeUp(hop, false), room);
+          var room2 = cap === Infinity ? Infinity : Math.max(0, cap - P.si);
+          if (hop > 0) hop = Math.min(comeUp(hop, false), room2);
           // never onto a by-heart step he has not finished, or a new step an old save was past: on past it, or else short of it
           var end = topOf(task.power), to = !hop ? P.si : clamp(P.si + hop, 0, end), dir = hop < 0 ? -1 : 1, on2 = to,
             held = function (i) { return (hop > 0 && !!steps[i].heart && !heartAllRight(steps[i])) || skip14(task.power, i); };
           while (hop && on2 > 0 && on2 < end && held(on2)) on2 += dir;
-          if (!held(on2) && on2 - P.si <= room) to = on2; else while (to !== P.si && held(to)) to -= dir;
+          if (!held(on2) && on2 - P.si <= room2) to = on2; else while (to !== P.si && held(to)) to -= dir;
           if (to !== P.si) { P.si = to; P.sid = steps[to].id; P.h[P.sid] = []; P.run = 0; out[hop > 0 ? 'stepUp' : 'stepDown'] = true; }
         }
         if (dayStep && P.si < was && P.si < dayStep.index - dayDown) {

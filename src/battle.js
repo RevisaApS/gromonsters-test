@@ -1842,42 +1842,45 @@ window.G = window.G || {};
       if (!o.ask || !G.Ask || mode === 'intro' || topics().indexOf('tal') < 0 || !(o.ask === 'always' || S.turnsW % 3 === 1)) return false;
       try {
         if (brain && brain.needsShow && brain.needsShow()) return false;   // its first turn may have a step to show him first
-        if (o.ask === 'always') S.askKind = G.Ask.kindOf(o.askKind);
+        if (o.ask === 'always') S.askKind = o.askKind >= G.Ask.EARLY && G.Ask.KINDS[o.askKind] ? o.askKind : G.Ask.kindOf(o.askKind);
         else {
           // the steps under his starting step, for a child who started in class 1 or later
           var st = brain.toJSON(), from = st.pg && st.pg.tal != null ? st.pg.tal : st.grade, ids = G.Content.tal.steps.map(function (s) { return s.id; });
-          S.askKind = G.Ask.known(st, from > 0 ? ids.slice(0, ids.indexOf(G.Brain.create(null, { grade: from, lang: 'da' }).summary().tal.stepId)) : null);
+          var below = from > 0 ? ids.slice(0, ids.indexOf(G.Brain.create(null, { grade: from, lang: 'da' }).summary().tal.stepId)) : null, young = from <= 1 && (o.askKind | 0) <= 1;
+          S.askKind = G.Ask.turn(G.Ask.known(st, below, young), st, below, young, Math.random());
         }
         return S.askKind >= 0;
       } catch (e) { console.error('askNow', e); return false; }
     }
     async function askSum() {
       var A = G.Ask, kind = S.askKind, k = A.KINDS[kind], asked = S.asked = S.asked || [], got = [];
-      var list = A.cards(kind, Math.random, asked), box = el('div', 'ak', null, taskHost), sum = el('div', 'ak-sum', null, box), tray = el('div', 'ak-tray', null, box);
-      function face(n) { return '<b class="num">' + n + '</b>' + (k.dots ? '<span>' + new Array(n + 1).join('<i></i>') + '</span>' : ''); }
-      var slots = [0, 1].map(function (i) {
-        if (i) txt('i', 'ak-op', k.op, sum);
+      var list = A.cards(kind, Math.random, asked), box = el('div', 'ak', null, taskHost), sum = el('div', 'ak-sum', null, box), tray = el('div', 'ak-tray' + (list.length === 4 ? ' is-four' : ''), null, box);
+      // more or fewer: the things themselves, no numeral and no sign, only a question mark between the two
+      function face(n) { if (k.more) return '<span class="is-count is-things">' + new Array(n + 1).join('<i>' + A.THINGS[n - 1] + '</i>') + '</span>'; return (k.one ? '' : '<b class="num">' + n + '</b>') + (k.dots ? '<span' + (k.one ? ' class="is-count"' : '') + '>' + new Array(n + 1).join('<i></i>') + '</span>' : ''); }
+      var need = k.one ? 1 : 2, full = function () { return got[0] != null && (need < 2 || got[1] != null); };   // counting: one card, else a sum of two
+      var slots = (k.one ? [0] : [0, 1]).map(function (i) {
+        if (i) txt('i', k.more ? 'ak-q' : 'ak-op', k.op, sum);
         var s = el('button', 'ak-slot', null, sum); s.type = 'button'; s.dataset.act = 'ask-slot-' + i; s.setAttribute('aria-label', String(i + 1));
         s.addEventListener('click', function () { if (S.phase === 'ask' && got[i] != null) { sfx('tap'); got[i] = null; draw(); } });
         return s;
       });
-      txt('i', 'ak-op', '=', sum); txt('b', 'ak-q', '?', sum);
+      if (!k.more) { txt('i', 'ak-op', '=', sum); txt('b', 'ak-q', '?', sum); }
       var cards = list.map(function (n, i) {
         var c = el('button', 'ak-card', face(n), tray); c.type = 'button'; c.dataset.act = 'ask-card-' + i; c.setAttribute('aria-label', String(n));
         c.addEventListener('click', function () {
           if (S.phase !== 'ask' || got.indexOf(i) >= 0) return;
-          var at = got[0] == null ? 0 : 1; got[at] = i; sfx('pick'); draw();   // both full: a new card takes the second place
+          var at = got[0] == null || need < 2 ? 0 : 1; got[at] = i; sfx('pick'); draw();   // both full: a new card takes the second place
         });
         return c;
       });
       var send = el('button', 'btn btn-round ak-send', ICON.next, side); send.type = 'button'; send.dataset.act = 'ask-send'; send.setAttribute('aria-label', t('b.send'));
-      send.addEventListener('click', function () { if (S.phase !== 'ask' || got[0] == null || got[1] == null) return;
-        var sent = { kind: 'ask', a: list[got[0]], b: list[got[1]] };   // the sum as it was sent: a second finger changes nothing after it
+      send.addEventListener('click', function () { if (S.phase !== 'ask' || !full()) return;
+        var sent = { kind: 'ask', a: list[got[0]], b: need < 2 ? 0 : list[got[1]] };   // the sum as it was sent: a second finger changes nothing after it
         sfx('tap'); setPhase('busy'); input(sent); });
       function draw() {
         slots.forEach(function (s, i) { s.innerHTML = got[i] == null ? '' : face(list[got[i]]); s.classList.toggle('is-full', got[i] != null); });
         cards.forEach(function (c, i) { c.classList.toggle('is-used', got.indexOf(i) >= 0); });
-        send.classList.toggle('is-ready', got[0] != null && got[1] != null);
+        send.classList.toggle('is-ready', full());
       }
       promptEl.textContent = t('b.ask'); draw();
       filmClose('w', true);   // the film look shows the panel only in its close-up

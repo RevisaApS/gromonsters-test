@@ -5,6 +5,14 @@ window.G = window.G || {};
   var G = window.G;
   var ctl = null;
   // the class his maths is at now, which decides the cards he makes sums from (src/ask.js)
+  // the class of the maths step he stands on, for the small games too
+  G.mathsAt = function () { return mathsClass(); };
+  // how far the numbers go at the step his maths has come to (school-levels.md): 10 in class 0 and early in class 1, 20 from the
+  // first step with numbers to 20 (t45), 100 in class 2, 1000 from class 3. The small games pick their numbers by it
+  G.numbersTo = function () {
+    var at = mathsClass(); if (at !== 1) return at < 1 ? 10 : at < 3 ? 100 : 1000;
+    try { var ids = G.Content.tal.steps.map(function (x) { return x.id; }), i = ids.indexOf(G.brain.summary().tal.stepId); return i >= 0 && i >= ids.indexOf('t45') ? 20 : 10; } catch (e) { return 10; }
+  };
   function mathsClass() {
     try { var tal = G.brain.summary().tal, id = tal && tal.stepId, s = G.Content.tal.steps.filter(function (x) { return x.id === id; })[0]; if (s) return s.grade; } catch (e) { console.error('mathsClass', e); }
     return G.profile.grade | 0;
@@ -28,7 +36,7 @@ window.G = window.G || {};
         ctl = G.Battle.start(root, {
           wildId: wildId, partnerId: G.partnerId(), fighters: fighters, wildKraft: wk, comeback: mode === 'catch' && pr.lostTo === wildId, nerve: G.Nerve.of(pr.nerve, G.Nerve.deep(fighters.map(function (f) { return G.Battle.lifeOf(f.kraft); }))), regionId: regionId, mode: mode, streak: params.streak, wildFirst: params.wildFirst, friendFirst: params.friendFirst, line: mode === 'intro' ? 0 : G.lineLength(pr), lineTurns: G.isOn('lineTurns'), brain: G.brain, today: G.today(),
           // the steps of the ladder he has watched the wild one think through (play notes 4): the next watch is faster
-          slips: G.isOn('slips') && (G.slips || true), finish: G.isOn('finish') && (G.finish || true), ask: G.isOn('ask') && !(G.askOff && G.settings.ask == null) /* a try link of something else (src/try.js) */ && (G.ask === 'always' || G.askReady(pr)) && (G.ask || true), askKind: mathsClass(), watched: pr.watched, onWatched: function () { G.save(); },
+          slips: G.isOn('slips') && (G.slips || true), finish: G.isOn('finish') && (G.finish || true), ask: G.isOn('ask') && !(G.askOff && G.settings.ask == null) /* a try link of something else (src/try.js) */ && (G.ask === 'always' || G.askReady(pr)) && (G.ask || true), askKind: G.askKind != null ? G.askKind : Math.min(3, mathsClass()), watched: pr.watched, onWatched: function () { G.save(); },
           // today's friend before this battle (play notes 4): the card after a win shows whether today's friend is still to come
           friendToday: G.friendToday(),
           // whether a win can make this one today's friend: not a visitor (G.visitorOf) or a legendary one before its last day, and as the camp's pick will be

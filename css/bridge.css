@@ -19,3 +19,7 @@
 .br-head { position: absolute; left: 54.5%; top: 28px; transform: translateX(-50%); white-space: nowrap; padding: 11px 30px 13px; border-radius: 40px; background: rgba(22, 38, 77, .86); color: #fff; font-family: var(--display); font-weight: 600; font-size: 30px; line-height: 1.1; z-index: 10; pointer-events: none; }
 .br-hand { position: absolute; left: -45px; top: -8px; width: 105px; height: 142px; opacity: 0; z-index: 11; pointer-events: none; } .br-hand.is-in { opacity: 1; }
 .screen-bridge .gs-stars { left: 112px; right: auto; top: 30px; bottom: auto; gap: 4px; padding: 7px 14px; border-radius: 40px; background: rgba(24, 28, 58, .82); } .screen-bridge .gs-stars i, .screen-bridge .gs-stars .ico { width: 36px; height: 36px; filter: none; }
+
+/* its round button in the play place: the saw */
+.gs-open.is-bridge{background:radial-gradient(circle at 50% 34%,#d8ecf2,#86bccb 72%);box-shadow:0 6px 0 #37707f,0 12px 20px rgba(0,0,0,.4)}
+.gs-open.is-bridge i{width:78px;height:62px;background:url(../assets/bridge/saw.webp) center/contain no-repeat;transform:rotate(-14deg)}

@@ -56,6 +56,7 @@
     var saved = null;
     try { saved = JSON.parse(localStorage.getItem('gmtest.v1') || 'null'); } catch (e) { saved = null; }
     G.settings = (saved && saved.settings) || {};
+    G.data = { profiles: (saved && Array.isArray(saved.profiles) && saved.profiles) || [] };   // only so the sender can keep their names out
     G.current = function () { return 'voice'; };
   })();
 </script>
@@ -65,10 +66,10 @@
   'use strict';
   var DIR = 'assets/voice/da/';
   var list = document.getElementById('vp-list'), q = document.getElementById('vp-q'), count = document.getElementById('vp-count'), state = document.getElementById('vp-state');
-  var log = G.playlog, off = G.settings.playData === false, noSync = !(log && log.on);
+  var log = G.playlog, off = G.settings.playData !== true, noSync = !(log && log.on);
   if (off || noSync) {
     state.hidden = false; state.className = 'vp-note is-off';
-    state.textContent = off ? '"Send spilledata" er slået fra på spillets side for voksne, så "Lyder forkert" sender intet.' : 'Denne udgave af siden sender intet, så "Lyder forkert" er slået fra.';
+    state.textContent = noSync ? 'Denne udgave af siden sender intet, så "Lyder forkert" er slået fra.' : '"Send spilledata" er slået fra på spillets side for voksne, så "Lyder forkert" sender intet.';
   }
   var rows = [], audio = null, playing = null;
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' '); }

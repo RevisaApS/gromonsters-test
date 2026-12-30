@@ -40,10 +40,10 @@ window.G = window.G || {};
   G.i18n.add({
     da: { 'pa.players': 'Spillere', 'pa.del': 'Slet spiller', 'pa.delQ': 'Slet {name}? Hele spillet for denne spiller forsvinder.', 'pa.delYes': 'Ja, slet', 'pa.delNo': 'Nej',
       'pa.aiVoice': 'Den danske stemme er lavet med AI.', 'pa.playing': 'Spiller nu',
-      'pa.data': 'Send spilledata', 'pa.dataNote': 'Navn, tid og rigtige svar, og det, en voksen skriver til Steve.', 'pa.dataNone': 'Denne udgave af spillet sender ingenting.' },
+      'pa.data': 'Send spilledata', 'pa.dataNote': 'Tid og rigtige svar uden barnets navn, og det, en voksen skriver til Steve.', 'pa.dataNone': 'Denne udgave af spillet sender ingenting.' },
     en: { 'pa.players': 'Players', 'pa.del': 'Delete player', 'pa.delQ': 'Delete {name}? Everything in this game will be gone.', 'pa.delYes': 'Yes, delete', 'pa.delNo': 'No',
       'pa.aiVoice': 'The Danish voice is made with AI.', 'pa.playing': 'Playing now',
-      'pa.data': 'Send play data', 'pa.dataNote': 'Name, time and right answers, and what a grown-up writes to Steve.', 'pa.dataNone': 'This copy of the game sends nothing.' }
+      'pa.data': 'Send play data', 'pa.dataNote': 'Time and right answers without the child\'s name, and what a grown-up writes to Steve.', 'pa.dataNone': 'This copy of the game sends nothing.' }
   });
   // slice 9: "Skriv til Steve", a note from a grown-up to the play data (kind feedback), and the listening page
   G.i18n.add({
@@ -626,7 +626,7 @@ window.G = window.G || {};
   // what decides whether play data leaves the tablet: src/playlog.js is on (the page carries the data's address and this is
   // no test visit) and the switch is on. When the server can not take it just now, the rows wait and go later
   function canSend() { return !!(G.playlog && G.playlog.on); }
-  function sends() { return canSend() && G.settings.playData !== false; }
+  function sends() { return canSend() && G.settings.playData === true; }
   // the tablet's own settings: sound and screen, the same for every player
   function soundTab(body, rerender) {
     var cols = G.el('div', 'set-cols'), a = G.el('div', 'set-col'), b = G.el('div', 'set-col');
@@ -661,7 +661,7 @@ window.G = window.G || {};
       var world = k[0] === 'guardian' || k[0] === 'tree'; if (world && !gw) gw = group('world', b);
       line(G.t('pa.' + k[0]), toggle(k[0], function () { return G.isOn(k[1]); }, function (v) { G.setOn(k[1], v); }), world ? gw : gb);
     });
-    // play data (slice 6, src/playlog.js): on from the start, kept on the tablet with the other settings. Off: nothing queues or leaves.
+    // play data (slice 6, src/playlog.js): off until a grown-up turns it on, kept on the tablet with the other settings. Off: nothing queues or leaves.
     // A copy of the game that can not send (no address in the page: this Mac, the test address; or a test visit) says Fra, and the switch rests
     var dr = line(G.t('pa.data'), toggle('playdata', sends, function (v) {
       if (!canSend()) return;
@@ -800,7 +800,7 @@ window.G = window.G || {};
     var box = G.el('div', 'fb-box');
     box.appendChild(G.el('div', 'fb-head h', G.t('pa.fbHead')));
     box.appendChild(G.el('div', 'set-note fb-intro', G.t('pa.fbIntro')));
-    var off = G.settings.playData === false, noSync = !(G.playlog && G.playlog.on);
+    var off = G.settings.playData !== true, noSync = !(G.playlog && G.playlog.on);
     var area = G.el('textarea', 'fb-text'); area.maxLength = FB_MAX; area.rows = 5; area.dataset.act = 'feedback-text';
     area.placeholder = G.t('pa.fbPh'); area.setAttribute('aria-label', G.t('pa.fbPh')); area.spellcheck = true;
     var foot = G.el('div', 'fb-foot'), count = G.el('span', 'fb-count num', '0 / ' + FB_MAX), status = G.el('div', 'fb-status');
@@ -830,7 +830,7 @@ window.G = window.G || {};
     });
     if (off || noSync) {
       area.disabled = true; box.classList.add('is-off');
-      status.textContent = G.t(off ? 'pa.fbOff' : 'pa.fbNoSync'); status.className = 'fb-status is-off';
+      status.textContent = G.t(noSync ? 'pa.fbNoSync' : 'pa.fbOff'); status.className = 'fb-status is-off';
     } else foot.appendChild(G.el('span', 'set-note fb-who', esc(G.t('pa.fbWho'))));
     box.appendChild(area);
     foot.appendChild(count); foot.appendChild(send);

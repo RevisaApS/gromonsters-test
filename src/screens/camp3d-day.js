@@ -3,14 +3,14 @@
    order are those of the tree house camp (screens/camp.js); only the pictures are the camp's own. The whole list, ticked
    off: design/night-2026-12-29/camp-real/todays-camp.md.
 
-   G.CampDay(H) -> { begin(params), busy(), limit(), mapTap(), openPlay(), games(), swapped(opened), endTip(), stop() }
+   G.CampDay(H) -> { begin(params), busy(), limit(), mapTap(), openPlay(), games(), card(id), swapped(opened), endTip(), stop() }
    H is what the camp lends it: root, where(id) (a spot over its head, stage pixels, or null), glad(id), grow(id), hold(id, form)
    (show it as it was before), seats() (the team of the save sits down), asleep(yes), pin(el, slot) (an element over a seat; it
    follows the camera), guide() (a light from the bench to the stump), halt() and run(). */
 window.G = window.G || {};
 (function () {
   'use strict';
-  var G = window.G, PLAY = ['vippe', 'maal', 'guess', 'navn', 'mangler', 'chest'];   // the order of screens/camp.js
+  var G = window.G, PLAY = ['vippe', 'maal', 'guess', 'navn', 'mangler', 'chest', 'waffle', 'bridge'];   // the order of screens/camp.js; the last two only in the camp that grows
   function name(id) { return G.creatures[id] ? G.creatures[id].name : ''; }
 
   G.CampDay = function (H) {
@@ -38,6 +38,26 @@ window.G = window.G || {};
       if (busy() || !on()) return;
       var box = panel('play-place', 'play-close');
       games().forEach(function (b) { var s = G.el('span'); s.appendChild(b); box.appendChild(s); });
+    }
+
+    // ---------- the card of one GroMonster: the same as in the Gromodex (screens/dex.js) ----------
+    function card(id) {
+      if (busy() || !on() || !G.friendCard) return;
+      closeOver(); H.halt();
+      over = G.friendCard(root, id, { closeAct: 'card-close', onClose: function () { over = null; if (on()) H.run(); } });
+    }
+
+    // ---------- the team's power ----------
+    // After a win the bolt and the number of the tree house (drawTeam in screens/camp.js) come down, count up and leave again. "17 / 20":
+    // the second number is what the next place asks for; when the win reached it, the number stops right there or above it
+    async function power(from, to, opened) {
+      if (!(to > from)) return;
+      var goal = (opened || [])[0] || G.nextRegion(), end = goal ? ' / ' + G.regions[goal].need : '', b = G.el('div', 'team-bar camp-team team-num panel c3-power', '<span class="tb-ico">' + G.icon('bolt') + '</span>'), n = G.el('b', 'num', from + end);
+      b.appendChild(n); if (goal) b.insertAdjacentHTML('beforeend', G.icon(goal, 'np-ico')); b.setAttribute('aria-label', G.t('map.team') + ' ' + to + end); root.appendChild(b);
+      await G.wait(420);
+      for (var i = 1; i <= 10 && on() && !G.isStill(); i++) { n.textContent = Math.round(from + (to - from) * i / 10) + end; await G.wait(55); }
+      if (!on()) return;
+      n.textContent = to + end; b.classList.add('bump'); G.sfx('spark'); await G.wait(700); b.classList.add('is-off'); await G.wait(260); b.remove();
     }
 
     // ---------- the day's end ----------
@@ -124,7 +144,7 @@ window.G = window.G || {};
       if (!on()) return;
       seat(); friendHeart();
       var joined = G.onTeam(id), msg = G.t(joined ? 'camp.joined' : 'camp.friend', { name: name(id) });
-      if (joined) H.glad(id);
+      H.glad(id);   // on its seat, or on the grass by the fire
       G.sfx('win'); G.fxCall('confetti', 1800);
       var l = line('<span class="cel-big">' + msg + '</span>', G.tierClass(id));
       G.say(msg);
@@ -176,7 +196,7 @@ window.G = window.G || {};
           chip.classList.add('land'); await G.wait(900); chip.remove();
         }));
         if (!on()) return;
-        await G.wait(300); if (!on()) return;
+        await power(c.teamFrom, c.teamTo, c.opened); if (!on()) return;
       }
       // 2. the mark is reached: it grows
       var ups = gains.filter(function (g) { return g.levelFrom < 3 && g.levelTo >= 3 && evo.indexOf(g.id) < 0; });
@@ -242,7 +262,7 @@ window.G = window.G || {};
     }
     celebrate = safe(celebrate); choose = safe(choose); befriend = safe(befriend); swapped = safe(swapped);
     return {
-      busy: busy, limit: limit, mapTap: mapTap, openPlay: openPlay, games: games, swapped: swapped, endTip: endTip, refresh: refresh,
+      busy: busy, limit: limit, mapTap: mapTap, openPlay: openPlay, games: games, card: card, swapped: swapped, endTip: endTip, refresh: refresh,
       begin: function (params) {
         var cel = params && params.celebrate, meet = G.trying && params && params.meet, st = refresh();
         if (cel && G.growScene) (cel.evolvedIds || []).forEach(G.growScene.prepare);

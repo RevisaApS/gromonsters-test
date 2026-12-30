@@ -34,6 +34,9 @@
 .lv-dot.is-again .ico{opacity:.6}
 .lv-dot.is-here{box-shadow:0 0 0 4px #fff,0 0 16px var(--pow);animation:lv-here 1.6s ease-in-out infinite}
 @keyframes lv-here{50%{transform:scale(1.12)}}
+.lv-row.is-many{gap:6px;padding:10px}.lv-row.is-many .lv-class{padding:6px;gap:4px}.lv-row.is-many .lv-knum{width:22px;font-size:24px}
+.lv-row.is-many .lv-dots{gap:4px}.lv-row.is-many .lv-dot{width:24px;height:24px}.lv-row.is-many .lv-dot .ico{width:20px;height:20px}
+.lv-row.is-many .lv-dot.is-gold .ico{width:28px;height:28px;margin:-3px}.lv-row.is-many .lv-medal{width:26px;height:29px}
 .lv-medal{flex:none;position:relative;width:40px;height:44px;opacity:.28}
 .lv-medal svg{width:100%;height:100%}
 .lv-medal circle{fill:#8fa0cf;stroke:var(--ink);stroke-width:2.5}

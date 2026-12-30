@@ -3,18 +3,20 @@
 
      one row: { id, player, kind, happened_at, game_version, test, data }
      data always holds: tablet (a random id kept on this tablet), visit (a random id for this page load), ms (since load).
-     Not on a `feedback` row: they would lead from a note to the rows that carry the name. Such a row goes in a request of its
+     Not on a `feedback` row: they would lead from a note to the player's other rows. Such a row goes in a request of its
      own too, and knows only its day: happened_at and received_at are both noon of that day (dayOnly), and its details say in
      which order things happened, not how many seconds apart
 
-   Who: `player` is the name typed under "Dit navn" in setup (G.profile.name), cleaned so the table always takes it
-   (cleanName: no control or invisible characters, one space between words, 1 to 40 characters as Postgres counts them).
-   A player who skipped the name is "#" and his place (#1 to #5). Before a player is open (the title, setup) it is "-".
-   A row of the kind `feedback` never has the name, nor any id that two notes share: there `player` is always "-", and the
-   names of the children on this tablet are taken out of what the grown-up typed (noNames).
+   Who: `player` is a random id kept on the player's own save (profile.logId, "p_" and 16 hex digits, made the first time
+   a row needs it). Before a player is open (the title, setup) it is "-". Nothing else is ever let in there (playerId), so
+   the typed name can not get in, and a row an older version left waiting on the tablet under a name goes as "-".
+   A row of the kind `feedback` has not even that id: there `player` is always "-", and every name on this tablet is taken
+   out of what the grown-up typed (nameless).
 
-   What is never sent: the question text, the words he spells, anything spoken, any picture or sound, anything typed
-   but the name. Rows are built from named fields picked here (fromTask), never by copying a task, and every value in
+   What is never sent: the name typed under "Dit navn", the question text, the words he spells, anything spoken, any
+   picture or sound, anything a child types. In the texts that can hold one (a grown-up's note, its details, the message
+   of a script error) every player's name on this tablet is taken out first (nameless). Rows are built from named
+   fields picked here (fromTask), never by copying a task, and every value in
    `data` must pass slim(): numbers, true/false and short tokens without spaces. Free text reaches a row only in the
    two grown-up kinds of slice 9 (FREE): `feedback` (data.text, a note from the grown-ups' page or one given as "Voksen"
    on the notes card, at most 1000 characters; the card adds data.thumb, up or down, data.screen and, with a thumb down,
@@ -24,7 +26,8 @@
    On only when the page carries window.GROMONSTERS_SYNC = { url, key, version } (publish.py writes it into the published
    page; a plain local run has none and sends nothing). Off with ?fast=1 (the robot players and first-loss.cjs),
    ?profile=new (every test run's throwaway player, the finger player too), ?nolog=1, and when the grown-ups' switch
-   "Send spilledata" is off (G.settings.playData). Off means nothing queues and nothing leaves the tablet.
+   "Send spilledata" is off. It is off from the start: only G.settings.playData === true, a grown-up's own yes, lets
+   anything queue or leave the tablet.
    A link with ?nolog=1 (slice 8, for the teachers) also turns that switch off on the tablet and saves it (nologSettle),
    so a later visit without the ending sends nothing either. A grown-up can turn it back on on the parent page.
    Rows from localhost, or with ?test=1, are marked test = true.
@@ -71,31 +74,37 @@ window.G = window.G || {};
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
-  // A name the table always takes, or '' for none (the table's check: 1 to 40 characters as Postgres counts them,
-  // which is by code point, as Array.from counts).
-  function cleanName(v) {
-    var s = typeof v === 'string' ? v : (v == null ? '' : String(v));
-    try { s = s.normalize('NFC'); } catch (e) { /* keep as is */ }
-    s = s.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
-      .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ')
-      .replace(/\s+/g, ' ').trim();
-    return Array.from(s).slice(0, 40).join('').trim();
+  // The only two things `player` can be: nobody yet, or a player's random id. Both fit the table's check (1 to 40 characters).
+  var LOG_ID = /^p_[0-9a-f]{16}$/;
+  function playerId(v) { return typeof v === 'string' && LOG_ID.test(v) ? v : '-'; }
+  function newLogId() { var h = uuid().replace(/-/g, ''); return 'p_' + h.slice(0, 12) + h.slice(-4); }   // without the uuid's fixed digits
+
+  // Every name in the list out of a text, also with an s after it, as whole words in small or capital letters
+  function withoutNames(v, names) {
+    var nfc = function (x) { x = String(x == null ? '' : x); try { return x.normalize('NFC'); } catch (e) { return x; } }, t = nfc(v);
+    // the longest first, so a name inside a longer one leaves nothing of it behind
+    (names || []).map(function (n) { return nfc(n).trim(); }).filter(Boolean).sort(function (a, b) { return b.length - a.length; }).forEach(function (n) {
+      var body = n.split(/\s+/).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('[\\s_]+');   // an error's token has _ for a space
+      t = t.replace(new RegExp('(?<![\\p{L}\\p{N}])' + body + '(?=s?(?![\\p{L}\\p{N}]))', 'giu'), '(navn)');
+    });
+    return t;
   }
 
-  // Numbers, true/false and short tokens without spaces; an object or list one level down. Anything else is left out.
-  function slim(v, depth) {
+  // Numbers, true/false and short tokens without spaces; an object or list one level down. Anything else is left out,
+  // and so is a token that is a player's name as it was typed.
+  function slim(v, depth, names) {
     depth = depth || 0;
     if (v == null) return undefined;
     if (typeof v === 'number') return isFinite(v) ? Math.round(v * 100) / 100 : undefined;
     if (typeof v === 'boolean') return v;
-    if (typeof v === 'string') return TOKEN.test(v) ? v : undefined;
+    if (typeof v === 'string') return TOKEN.test(v) && (names || []).indexOf(v) < 0 ? v : undefined;
     if (depth >= 2) return undefined;
-    if (Array.isArray(v)) return v.slice(0, 12).map(function (x) { return slim(x, depth + 1); }).filter(function (x) { return x !== undefined; });
+    if (Array.isArray(v)) return v.slice(0, 12).map(function (x) { return slim(x, depth + 1, names); }).filter(function (x) { return x !== undefined; });
     if (typeof v === 'object') {
       var out = {}, n = 0;
       Object.keys(v).forEach(function (k) {
         if (n >= 30 || !/^[a-z_]{1,24}$/.test(k)) return;
-        var s = slim(v[k], depth + 1);
+        var s = slim(v[k], depth + 1, names);
         if (s !== undefined) { out[k] = s; n++; }
       });
       return out;
@@ -129,7 +138,7 @@ window.G = window.G || {};
     function capital(w) { return Array.from(w).map(function (c, i) { var u = c.toUpperCase(), l = c.toLowerCase(); return u === l || u.length !== c.length || l.length !== c.length ? esc(c) : i ? '[' + u + l + ']' : u; }).join(''); }
     function add(n, tail, cap) { pats.push({ n: n.length, re: new RegExp('(?<![\\p{L}\\p{N}])' + n.split(' ').map(cap ? capital : esc).join('[\\s-]+') + tail + '(?![\\p{L}\\p{N}])', cap ? 'gu' : 'giu') }); }
     (names || []).forEach(function (v) {
-      var n = cleanName(v), long = Array.from(n).length, parts = n.split(' ');
+      var n = cleanText(v, 40).replace(/\s+/g, ' '), long = Array.from(n).length, parts = n.split(' ');
       if (!/\p{L}/u.test(n)) return;              // only digits or signs: that is a number, not a name
       if (long < 3) { if (typed && long === 2) add(n, DIGITS, true); return; }
       if (WORDS.indexOf(n.toLowerCase()) >= 0) add(n, "['’]?[sS]?\\p{N}*", true);
@@ -142,6 +151,11 @@ window.G = window.G || {};
   }
   // a player's made-up id, saved with the profile: random, never made from the name. src/feedback.js marks his notes with it
   function idOf(p) { if (!TOKEN.test(p.nid || '')) p.nid = uuid(); return p.nid; }
+  // what every text goes through before it is kept or sent: first each name exactly as it is, whatever word it may be too
+  // (withoutNames), then the endings, digits and first names of longer ones (noNames)
+  function nameless(text, names, typed) { return noNames(withoutNames(text, names), names, typed); }
+  // names go out before the text is cut to its length, so no half of one is left at the end
+  function freeText(v, max, names, typed) { return cleanText(nameless(cleanText(v, Infinity), names, typed), max); }
   // What happened on the screen, for a note with a thumb down (src/feedback.js). Every field there is stands here by name;
   // anything else is dropped. 't': one short word of the game's own code. 'n': a number. 'b': true or false. A number: the
   // game's own words, at most that long. [what, most]: a list.
@@ -154,23 +168,23 @@ window.G = window.G || {};
     on: { slips: 'b', finish: 'b', ask: 'b', line_turns: 'b', guardian: 'b', tree: 'b', nature: 'b', music: 'b', voice: 'b', still: 'b' },
     events: [{ ago: 'n', what: 't', name: 't', given: 80, right: 80, ok: 'b' }, 15]
   };
-  function pick(v, as) {
+  function pick(v, as, names) {
     if (v == null) return undefined;
-    if (as === 't') return typeof v === 'string' && /^[A-Za-z0-9_.:+-]{1,60}$/.test(v) ? v : undefined;
+    if (as === 't') return typeof v === 'string' && /^[A-Za-z0-9_.:+-]{1,60}$/.test(v) && withoutNames(v, names) === v ? v : undefined;
     if (as === 'n') return typeof v === 'number' && isFinite(v) ? Math.round(v * 100) / 100 : undefined;
     if (as === 'b') return typeof v === 'boolean' ? v : undefined;
-    if (typeof as === 'number') return typeof v === 'string' ? cleanText(v, as) || undefined : undefined;
-    if (Array.isArray(as)) return Array.isArray(v) ? v.slice(0, as[1]).map(function (x) { return pick(x, as[0]); }).filter(function (x) { return x !== undefined; }) : undefined;
+    if (typeof as === 'number') return typeof v === 'string' ? freeText(v, as, names) || undefined : undefined;
+    if (Array.isArray(as)) return Array.isArray(v) ? v.slice(0, as[1]).map(function (x) { return pick(x, as[0], names); }).filter(function (x) { return x !== undefined; }) : undefined;
     if (typeof v !== 'object') return undefined;
     var out = {};
-    Object.keys(as).forEach(function (k) { var x = pick(v[k], as[k]); if (x !== undefined) out[k] = x; });
+    Object.keys(as).forEach(function (k) { var x = pick(v[k], as[k], names); if (x !== undefined) out[k] = x; });
     return out;
   }
-  function details(v) { return pick(v, DETAILS); }
+  function details(v, names) { return pick(v, DETAILS, names); }
   // the same without the seconds, for a note that is sent: how long he was on the screen, and how long ago each thing
-  // happened, would fit the named rows of that visit and no other
-  function sentDetails(v) {
-    var d = details(v);
+  // happened, would fit the other rows of that visit and no others
+  function sentDetails(v, names) {
+    var d = details(v, names);
     if (d) { delete d.secs; (d.events || []).forEach(function (e) { delete e.ago; }); }
     return d;
   }
@@ -197,14 +211,18 @@ window.G = window.G || {};
     return out;
   }
 
+  // a script error's message as one short token, without names
+  function msgCode(m, names) { return withoutNames(m, names).replace(/[^A-Za-z0-9_.:-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'unknown'; }
+
   function hash(s) { var h = 5381; s = String(s || ''); for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
 
   var NONE = { on: false, log: function () {}, answer: function () {}, watch: function () {}, flush: function () { return Promise.resolve(); },
     setOn: function () {}, close: function () {}, state: function () { return { on: false }; } };
 
   /* env: everything this needs from the page, so the test can hand in a fake one.
-       cfg, fetch, storage (getItem/setItem/removeItem), search, hostname, online(), allowed() (the grown-ups' switch),
-       player() (the name or the place), names() (the children on this tablet), version, now() (Date ms), perf() (ms since load), setTimeout, clearTimeout,
+       cfg, fetch, storage (getItem/setItem/removeItem), search, hostname, online(), allowed() (the grown-ups' switch;
+       left out, nothing is sent), player() (the random id, or "-"), names() (the names to keep out of every text),
+       version, now() (Date ms), perf() (ms since load), setTimeout, clearTimeout,
        auto (true: send by itself a few seconds after a row; false: only when flush() is called) */
   function create(env) {
     env = env || {};
@@ -218,7 +236,7 @@ window.G = window.G || {};
     var store = env.storage, T = env.setTimeout || setTimeout, CT = env.clearTimeout || clearTimeout;
     var now = env.now || Date.now, perf = env.perf || function () { return 0; };
     var online = env.online || function () { return true; };
-    var allowed = env.allowed || function () { return true; };
+    var allowed = env.allowed || function () { return false; };
     var who = env.player || function () { return '-'; };
     var names = env.names || function () { return []; };
     var test = q.get('test') === '1' || local;
@@ -242,8 +260,9 @@ window.G = window.G || {};
     var batches = [], queue = [], unsaved = [], stored = false, sending = false, timer = null, saveTimer = null, retryMs = 0, errors = 0;
 
     // Each visit keeps its own copy (gromonsters.playlog.<visit>) with a heartbeat. A copy whose heartbeat is older
-    // than ADOPT_MS belongs to a visit that is gone: this visit takes its batches over, as they are, and its loose rows
-    // as fixed batches. Two tabs that take the same copy at once make the same batches, so a double is a 409, not a row.
+    // than ADOPT_MS belongs to a visit that is gone: this visit takes its batches over, the same rows with the same
+    // ids, and its loose rows as fixed batches. Only a name an older version put in a row is taken out (nameless).
+    // Two tabs that take the same copy at once make the same batches, so a double is a 409, not a row.
     function storeKeys() {
       var out = [];
       try { for (var i = 0; store && i < store.length; i++) { var k = store.key(i); if (k && k.indexOf(STORE + '.') === 0 && k !== mine) out.push(k); } } catch (e) { /* none */ }
@@ -253,14 +272,19 @@ window.G = window.G || {};
     function isNote(r) { return !!r && r.kind === 'feedback'; }
     function front(rows) { var n = 1; while (n < rows.length && n < BATCH && isNote(rows[n]) === isNote(rows[0])) n++; return n; }
     function chunks(rows) { rows = rows.slice(); var out = []; while (rows.length) out.push(rows.splice(0, front(rows))); return out; }
-    // a note that has waited since before 2026-12-29: without the name, the ids and the time it was made with. Its row id
-    // stays, so if it did land once, the server still answers 409. A note made since then comes out as it went in
+    // a row that has waited since an older version: without the name it was made under, wherever it stands in it. A note
+    // also without the ids and the time it was made with. Its row id stays, so if it did land once, the server still
+    // answers 409. A row of this version comes out as it went in
     function cleanOld(r) {
+      if (!r || typeof r !== 'object') return r;
+      var under = typeof r.player === 'string' && playerId(r.player) === '-' && r.player !== '-' && !/^#\d$/.test(r.player) ? r.player : '', all = names().concat(under);
+      r.player = isNote(r) ? '-' : playerId(r.player);
+      if (r.kind === 'error' && r.data && r.data.msg) r.data.msg = msgCode(r.data.msg, all);
       if (!isNote(r)) return r;
       var d = r.data = r.data && typeof r.data === 'object' && !Array.isArray(r.data) ? r.data : {};
-      if (typeof d.text === 'string' && (d.tablet !== undefined || d.visit !== undefined || d.ms !== undefined)) d.text = cleanText(noNames(d.text, names().concat(r.player), true), FREE.feedback.max);
-      r.player = '-'; delete d.tablet; delete d.visit; delete d.ms;
-      if (d.details) d.details = sentDetails(d.details);
+      if (typeof d.text === 'string') d.text = freeText(d.text, FREE.feedback.max, all, true);
+      delete d.tablet; delete d.visit; delete d.ms;
+      if (d.details) d.details = sentDetails(d.details, all);
       r.happened_at = r.received_at = /T12:00:00\.000Z$/.test(r.happened_at) ? r.happened_at : dayOnly(Date.parse(r.happened_at)) || dayOnly(now());   // a day stays that day, in every time zone
       return r;
     }
@@ -360,19 +384,19 @@ window.G = window.G || {};
     function log(kind, data, as) {
       try {
         if (!allowed() || KINDS.indexOf(kind) < 0) return null;
-        var d = slim(data || {}) || {};
+        var d = slim(data || {}, 0, names()) || {};
         var free = FREE[kind];
         if (free) {
-          var tx = cleanText(data && data[free.field], free.max);
-          if (tx && kind === 'feedback') tx = cleanText(noNames(tx, names(), true), free.max);
+          // a flagged voice line is the game's own recorded sentence, from its public list: it is sent word for word
+          var tx = freeText(data && data[free.field], free.max, kind === 'voice_flag' ? [] : names(), true);
           if (!tx && !(kind === 'feedback' && (d.thumb === 'up' || d.thumb === 'down'))) return null; // an empty note is not sent; a thumb alone is one
           if (tx) d[free.field] = tx;
         }
         delete d.details;
-        if (kind === 'feedback' && d.thumb === 'down' && data.details) d.details = sentDetails(data.details);
+        if (kind === 'feedback' && d.thumb === 'down' && data.details) d.details = sentDetails(data.details, names());
         if (kind !== 'feedback') { d.tablet = tablet; d.visit = visit; d.ms = Math.round(perf()); }
         else { delete d.tablet; delete d.visit; delete d.ms; }
-        var p = kind === 'feedback' ? '-' : cleanName(as != null ? as : who()) || '-';
+        var p = kind === 'feedback' ? '-' : playerId(as != null ? as : who());
         var row = { id: uuid(), player: p, kind: kind, happened_at: kind === 'feedback' ? dayOnly(now()) : new Date(now()).toISOString(), game_version: version, test: test, data: d };
         if (kind === 'feedback') row.received_at = row.happened_at;   // or the table writes the second it came
         queue.push(row); unsaved.push(row);
@@ -411,7 +435,8 @@ window.G = window.G || {};
     }
     // the heartbeat: a visit that still lives keeps its copy fresh, so no other tab takes it over
     function beat() { try { if (stored && !saveTimer) saveNow(); adopt(); } catch (e) { /* ignore */ } }
-    if (allowed()) adopt();
+    // off: what an earlier visit left is thrown away now, so a yes later never sends it
+    if (allowed()) adopt(); else wipe();
     return {
       on: true, log: log, flush: flush, close: close, setOn: setOn,
       answer: function (task, info) { return withTask('answer', task, info); },
@@ -440,16 +465,21 @@ window.G = window.G || {};
     return true;
   }
 
-  G.Playlog = { create: create, nologSettle: nologSettle, cleanName: cleanName, cleanText: cleanText, noNames: noNames, idOf: idOf, FREE: FREE, slim: slim, details: details, DETAILS: DETAILS, fromTask: fromTask, KINDS: KINDS, MAX_QUEUE: MAX_QUEUE, BATCH: BATCH };
+  G.Playlog = { create: create, nologSettle: nologSettle, playerId: playerId, newLogId: newLogId, withoutNames: withoutNames, noNames: noNames, nameless: nameless, idOf: idOf, cleanText: cleanText, FREE: FREE, slim: slim, details: details, DETAILS: DETAILS, fromTask: fromTask, KINDS: KINDS, MAX_QUEUE: MAX_QUEUE, BATCH: BATCH };
   if (typeof module !== 'undefined' && module.exports) { module.exports = G.Playlog; return; }
 
   // ---------------- in the page ----------------
+  function allowed() { return !!G.settings && G.settings.playData === true; }
+  // the open player's random id, made and saved the first time it is needed. Without a grown-up's yes none is made
   function playerLabel() {
-    if (!G.profile) return '-';
-    return cleanName(G.profile.name) || '#' + ((G.slot | 0) + 1);
+    var p = G.profile;
+    if (!p || !allowed()) return '-';
+    if (playerId(p.logId) === '-') { p.logId = newLogId(); G.save(); }
+    return p.logId;
   }
-  function namesHere() { return ((G.data && G.data.profiles) || []).concat(G.profile || []).map(function (p) { return p && p.name; }); }
-  G.Playlog.namesHere = namesHere;
+  // every player's name on this tablet
+  function names() { return ((G.data && G.data.profiles) || []).concat(G.profile || []).map(function (p) { return String((p && p.name) || '').trim(); }); }
+  G.Playlog.namesHere = names;
   try { nologSettle(location.search, G.settings, G.save, (function () { try { return window.localStorage; } catch (e) { return null; } })()); } catch (e) { /* never stops the game */ }
   var log;
   try {
@@ -459,27 +489,29 @@ window.G = window.G || {};
       storage: (function () { try { return window.localStorage; } catch (e) { return null; } })(),
       search: location.search, hostname: location.hostname,
       online: function () { return navigator.onLine !== false; },
-      allowed: function () { return !G.settings || G.settings.playData !== false; },
-      player: playerLabel, names: namesHere,
+      allowed: allowed,
+      player: playerLabel, names: names,
       now: Date.now, perf: function () { return performance.now(); }
     });
   } catch (e) { log = Object.create(NONE); }
   G.playlog = log;
   if (!log.on) return;
 
-  var opened = 0, closedAt = -1e9, hidden = false, at = null; // at: the player whose time runs since `opened`
+  // at: the player whose time runs since `opened`. live: that open row was really made, so the switch was on
+  var opened = 0, closedAt = -1e9, hidden = false, at = null, live = false;
   function screenNow() { try { return G.current ? G.current() : null; } catch (e) { return null; } }
   function app() { try { return !document.fullscreenElement && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } }
   function logOpen(back, handover) {
     opened = Date.now(); at = playerLabel();
-    raw('open', { handover: handover, back: back, w: window.innerWidth, h: window.innerHeight, lang: G.lang, app: app(), screen: screenNow(), online: navigator.onLine !== false });
+    live = !!raw('open', { handover: handover, back: back, w: window.innerWidth, h: window.innerHeight, lang: G.lang, app: app(), screen: screenNow(), online: navigator.onLine !== false });
   }
-  // after G.boot(), so a reload that resumes at camp carries the player's name
+  // after G.boot(), so a reload that resumes at camp carries the player's id
   window.addEventListener('load', function () { setTimeout(function () { try { logOpen(false); } catch (e) { /* ignore */ } }, 0); });
   function closing() {
     try {
       var t = performance.now();
       if (t - closedAt < 2000 || hidden) return; // pagehide right after the tab was hidden: one close row is enough
+      if (!live) handover();
       closedAt = t; hidden = true;
       raw('close', { secs: opened ? Math.round((Date.now() - opened) / 1000) : null, screen: screenNow() }, at);
       log.close();
@@ -492,6 +524,8 @@ window.G = window.G || {};
   function handover() {
     try {
       if (at === null || hidden) return;
+      // turned on in the middle of a visit: the time counts from now, never from before the yes
+      if (!live) { if (allowed()) logOpen(false); return; }
       var w = playerLabel();
       if (w === at) return;
       raw('close', { secs: Math.round((Date.now() - opened) / 1000), screen: screenNow(), handover: true }, at);
@@ -513,12 +547,11 @@ window.G = window.G || {};
 
   // script errors: where, not what the child saw
   function file(f) { return String(f || '').split('/').pop().split('?')[0].replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40); }
-  function msgCode(m) { return String(m || '').replace(/[^A-Za-z0-9_.:-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'unknown'; }
   window.addEventListener('error', function (e) {
-    try { log._error({ msg: msgCode(e.message), file: file(e.filename), line: e.lineno, col: e.colno, screen: screenNow() }); } catch (er) { /* ignore */ }
+    try { log._error({ msg: msgCode(e.message, names()), file: file(e.filename), line: e.lineno, col: e.colno, screen: screenNow() }); } catch (er) { /* ignore */ }
   });
   window.addEventListener('unhandledrejection', function (e) {
-    try { log._error({ msg: msgCode(e.reason && e.reason.message || e.reason), promise: true, screen: screenNow() }); } catch (er) { /* ignore */ }
+    try { log._error({ msg: msgCode(e.reason && e.reason.message || e.reason, names()), promise: true, screen: screenNow() }); } catch (er) { /* ignore */ }
   });
 
   // A stall: nothing on screen changed for 30 s while he tapped buttons at least three times. One row per stall.

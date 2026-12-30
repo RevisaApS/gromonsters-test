@@ -1159,6 +1159,11 @@ html.still .bt.is-finish .is-theirs .ch-card{animation:none}
 .ak-card,.ak-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
 .ak-card b,.ak-slot b{font:700 54px/1 var(--display)}
 .ak-card span,.ak-slot span{display:flex;gap:4px}.ak-card span i,.ak-slot span i{width:13px;height:13px;border-radius:50%;background:#e08a00}
+.ak-tray.is-four{grid-template-columns:repeat(2,1fr)}
+.ak-card span.is-count,.ak-slot span.is-count{flex-wrap:wrap;justify-content:center;gap:7px;width:158px}.ak-card span.is-count i{width:26px;height:26px}
+.ak-slot span.is-count{width:96px;gap:4px}.ak-slot span.is-count i{width:15px;height:15px}
+.ak-card span.is-things{gap:4px;width:min(100%,290px)}.ak-card span.is-things i,.ak-slot span.is-things i{width:auto;height:auto;background:none;border-radius:0;font-style:normal}.ak-card span.is-things i{font-size:42px;line-height:1.1}
+.ak-slot span.is-things{gap:1px;width:100px}.ak-slot span.is-things i{font-size:28px;line-height:1.1}
 .ak-send{display:none;width:112px;height:112px;color:#fff;background:linear-gradient(180deg,#8cf5a2,#3ccf68);opacity:.3;pointer-events:none}
 .ak-send svg{width:62px;height:62px}
 .ak-send.is-ready{opacity:1;pointer-events:auto;animation:bt-call 1.2s ease-in-out infinite}

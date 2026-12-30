@@ -12,8 +12,8 @@ window.G = window.G || {};
   function lineId(id) { return G.isCaught(id) ? G.formId(G.profile, id) : id; }
 
   // the same Gromonster card as the camp, without the team buttons
-  function openCard(id) {
-    closeCard();
+  // Also opened by a tap in the camp by the fire (screens/camp3d-day.js)
+  G.friendCard = function (root, id, o) {
     var p = G.profile, base = G.creatures[id], e = p.dex[id], st = e ? e.stage : null;
     if (st === 'caught' && G.levelFor(id) >= 3) st = 'grown';
     var stTag = st === 'grown' ? ['grown', G.icon('star'), G.t('dex.l.grown')] : st === 'met' ? ['met', G.icon('eye'), G.t('dex.l.seen')] : ['caught', G.icon('paw'), G.t('dex.l.friend')];
@@ -23,13 +23,14 @@ window.G = window.G || {};
     if (st === 'met') { lines.push(G.icon('eye') + G.t('dex.met')); if (r) lines.push(G.icon(base.region) + G.t('dex.lives', { place: G.tx(r.name) })); if (p.away[id] != null && p.away[id] > G.today()) lines.push(G.t('dex.back')); }
     else if (e && e.caughtDay != null) lines.push(G.icon('check') + G.t('dex.caught', { date: G.dayDate(e.caughtDay) }));
     var fact = st !== 'met' && G.facts && G.facts[id];
-    S.card = G.GromCard.open(S.root, id, {
+    return G.GromCard.open(root, id, {
       fact: fact || null,
-      met: st === 'met', closeAct: 'dex-close', chips: chips, lines: lines,
+      met: st === 'met', closeAct: o.closeAct, chips: chips, lines: lines,
       top: '<span class="dc-state lg lg-' + stTag[0] + '"><i>' + stTag[1] + '</i>' + stTag[2] + '</span>',
-      onClose: function () { if (S) S.card = null; }
+      onClose: o.onClose
     });
-  }
+  };
+  function openCard(id) { closeCard(); S.card = G.friendCard(S.root, id, { closeAct: 'dex-close', onClose: function () { if (S) S.card = null; } }); }
   function closeCard() { if (S && S.card) S.card.close(); }
 
   G.screens.dex = {

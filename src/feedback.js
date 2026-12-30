@@ -179,7 +179,7 @@ window.G = window.G || {};
     if (ring.length > RING) ring.shift();
   }
   // no child's name in any text that is kept: every name on this device is taken out (src/playlog.js)
-  function noNames(v) { return G.Playlog.noNames(v, G.Playlog.namesHere()).replace(/\s+/g, ' ').trim(); }
+  function noNames(v) { return G.Playlog.nameless(v, G.Playlog.namesHere()).replace(/\s+/g, ' ').trim(); }
   function optText(o) { return o == null ? '' : typeof o !== 'object' ? String(o) : String(o.label || o.say || o.emoji || (o.v != null ? o.v : '')); }
   // what he could pick from in a task, and an answer as a grown-up reads it
   function choicesOf(t) {
@@ -368,7 +368,7 @@ window.G = window.G || {};
   function later(fn, ms) { var p = P, t = R.setTimeout(function () { if (P === p) fn(); }, ms); p.timers.push(t); return t; }
 
   // the grown-up's thumb and text can leave this device: src/playlog.js can send, and the switch "Send spilledata" is on
-  function canSend() { return !!(G.playlog && G.playlog.on && G.settings.playData !== false); }
+  function canSend() { return !!(G.playlog && G.playlog.on && G.settings.playData === true); }
   // a grown-up's note to Steve: one row, these fields picked by name. Never a child's note
   function sendGrown(n) {
     if (n.who !== 'grown' || !canSend() || !(n.text || n.thumb)) return;

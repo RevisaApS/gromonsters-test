@@ -26,7 +26,11 @@ window.G = window.G || {};
   G.screensNew = screensArg === 'new' ? true : screensArg === 'old' ? false : SCREENS_NEW;
   if (G.screensNew) document.documentElement.classList.add('screens-new');
   // "What I can now": the small things in the tree house (src/screens/tree.js). ?tree=1 on this Mac (see G.isOn).
-  G.treeOn = LOCAL && (qs.get('tree') === '1' || qs.get('all') === '1' || /^tree-/.test(qs.get('try') || ''));
+  G.treeOn = LOCAL && (qs.get('tree') === '1' || qs.get('all') === '1' || /^(tree-|camp-home-things$)/.test(qs.get('try') || ''));
+  // The camp that grows (src/camp-home.js): things he earned stand where he put them, and the tent is a home. The game's camp for
+  // everybody since the version of 30 December (night-goal-2026-12-30-level-and-camp.md); ?home=0 is the way back to the camp without it.
+  var homeArg = qs.get('home');
+  G.campHomeOn = LOCAL && (homeArg === '1' || /^camp-home/.test(qs.get('try') || ''));
   // a wild one with 3D pictures only (data/creatures-wild.js) keeps them with the 3D cast off, for a save that has it as a friend
   function only3d(id) { return !!(G.creatures && G.creatures[id] && G.creatures[id].only3d); }
   G.creatureImg = function (id) { return 'assets/creatures/' + (G.cast3d || only3d(id) ? '3d/' : '') + id + '.webp'; };
@@ -110,7 +114,8 @@ window.G = window.G || {};
   G.askReady = function (p) { p = p || G.profile; return !!p && Object.keys(p.xp || {}).reduce(function (n, id) { return n + (p.xp[id] | 0); }, 0) >= G.ASK_AFTER; };
 
   // ---------- saved data ----------
-  function defaults() { return { subject: '', lang: 'da', music: 0.6, musicOn: true, sfx: 0.8, voice: true, playData: true, chosen: 1, ambience: null, still: null, slips: null, finish: null, ask: null, lineTurns: null, guardian: null, tree: null, feedback: null, fireCamp: null }; }
+  // playData starts false: nothing is sent before a grown-up turns "Send spilledata" on (src/playlog.js). A saved true is kept.
+  function defaults() { return { subject: '', lang: 'da', music: 0.6, musicOn: true, sfx: 0.8, voice: true, playData: false, chosen: 1, ambience: null, still: null, slips: null, finish: null, ask: null, lineTurns: null, guardian: null, tree: null, feedback: null, fireCamp: null }; }
   // null: no choice is saved for this switch, so the game's own start decides (G.isOn, src/feedback.js). A save from
   // before 2026-12-28 (no `chosen`) holds a false for these five, touched or not: it counts as untouched.
   var FALSE_UNTOUCHED = ['ambience', 'still', 'slips', 'finish', 'ask'];
@@ -123,6 +128,7 @@ window.G = window.G || {};
       if (!d || typeof d !== 'object') return blank();
       var s = defaults(); Object.keys(s).forEach(function (k) { if (d.settings && d.settings[k] != null) s[k] = d.settings[k]; });
       if (!d.settings || !d.settings.chosen) FALSE_UNTOUCHED.forEach(function (k) { if (s[k] === false) s[k] = null; });
+      if (d.settings && d.settings.campHome != null) s.campHome = !!d.settings.campHome;   // only there once ?home=0&keep=1 (or 1) has asked for it
       d.settings = s;
       if (!Array.isArray(d.profiles)) d.profiles = [];
       while (d.profiles.length < PLACES) d.profiles.push(null);
@@ -325,13 +331,13 @@ window.G = window.G || {};
   G.guardianOn = LOCAL && (G.everything || qs.get('guardian') === '1' || /^guardian-/.test(G.trying || ''));
   // The one answer to "is it on?", for the game and for the grown-ups' page alike: what a grown-up chose there, else what
   // the game starts with (FROM_START), else what the address or a try link turned on for this visit, else off.
-  var ON_BY_ADDRESS = { slips: 'slips', finish: 'finish', ask: 'ask', lineTurns: 'lineTurns', guardian: 'guardianOn', tree: 'treeOn', ambience: 'everything' };
+  var ON_BY_ADDRESS = { slips: 'slips', finish: 'finish', ask: 'ask', lineTurns: 'lineTurns', guardian: 'guardianOn', tree: 'treeOn', ambience: 'everything', campHome: 'campHomeOn' };
   // Three things are still being tried out (chosen 2026-12-28, not yet confirmed by Steve): the number line in ordinary battles, the
   // guardians, and "What I can now" in the tree house. They are there on this Mac, with a try link and on the test address
   // (publish.py --test makes LOCAL true there), and nowhere in the published game: no switch, and off whatever a save
   // says. This one place decides it: empty TRIAL to give them to everybody.
   var TRIAL = { lineTurns: 1, guardian: 1, tree: 1 };
-  var FROM_START = { fireCamp: 1, ask: 1 };   // on until a grown-up says no (chosen 2026-12-28, not yet confirmed by Steve)
+  var FROM_START = { fireCamp: 1, ask: 1, campHome: 1 };   // on until a grown-up says no (chosen 2026-12-28, not yet confirmed by Steve)
   G.testPlace = LOCAL;
   G.offered = function (k) { return LOCAL || !TRIAL[k]; };
   G.isOn = function (k) { if (!G.offered(k)) return false; return G.settings[k] != null ? !!G.settings[k] : !!FROM_START[k] || !!G[ON_BY_ADDRESS[k]]; };
@@ -343,6 +349,11 @@ window.G = window.G || {};
   if (campArg !== 'old' && campArg !== 'fire' && campArg !== '3d') campArg = HOUSE_LINK ? 'old' : null;
   if (campArg && qs.get('keep') === '1' && !FRESH) G.settings.fireCamp = campArg !== 'old';   // written with the next save
   G.fireCamp = function () { return G.cast3d && G.screensNew && (campArg ? campArg !== 'old' : G.isOn('fireCamp')); };
+  // the camp that grows needs the camp by the fire. ?home=0: without it for this visit, ?home=0&keep=1 for this tablet, ?home=1&keep=1 brings it back.
+  // &room=0: the tent opens the Gromodex as before, not the home inside it
+  if (homeArg && qs.get('keep') === '1' && !FRESH) G.settings.campHome = homeArg === '1';
+  G.campHome = function () { return G.fireCamp() && homeArg !== '0' && (G.campHomeOn || G.isOn('campHome')); };
+  G.campRoom = function () { return G.campHome() && qs.get('room') !== '0'; };
   if (G.LANGS.indexOf(G.settings.lang) < 0) G.settings.lang = 'da';
   // a game set to a parked language plays in Danish (with no button to switch back it would be stuck in English), but
   // its saved choice is kept, so it opens in English again once the language comes back (Codex review of the answers)
@@ -1188,7 +1199,7 @@ window.G = window.G || {};
     var root = G.el('div', 'screen screen-' + name);
     screensEl.appendChild(root);
     cur = G.screens[name]; curName = name; G.robot.screen = name;
-    if (!G.trying) try { sessionStorage.setItem('gmtest.screen', name === 'camp' || name === 'map' || name === 'dex' ? name : name === 'battle' ? 'camp' : 'title'); } catch (e) { /* private mode */ }
+    if (!G.trying) try { sessionStorage.setItem('gmtest.screen', name === 'camp' || name === 'map' || name === 'dex' ? name : name === 'battle' || name === 'home' ? 'camp' : 'title'); } catch (e) { /* private mode */ }
     if (G.feedback) G.feedback.entered(name, params);
     try { cur.enter(root, params || {}); } catch (e) { console.error(e); }
     // the battle places its own, under its overlays; the grown-ups' page has the switch among its settings

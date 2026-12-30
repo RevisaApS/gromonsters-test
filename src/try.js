@@ -18,10 +18,22 @@ window.G = window.G || {};
      turns: the line as every other turn of an ordinary battle. all: every creature in G.creatures caught, with grown starter forms for the Gromodex.
      card: the feedback card opens by itself once his first task is up. notes: made-up notes are ready on the grown-ups' page (src/feedback.js). */
   var PARTS = {
+    'camp-home-games': { title: 'The waffle and the bridge in the camp', look: 'Tap the toys by the fire. The waffle (from class 1) and the bridge (from class 2) stand with the other small games, and the first time each is played to its end it counts for a chest.',
+      cast: '3d', screens: 'new', grade: 2, tal: 't14', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'elko', 'kobbi'], go: 'camp' },
     'new-waffle': { title: 'Share the waffle (a test)', look: 'Draw a finger along a line to break the waffle. Not the same on both plates? Break a piece again with a short pull, or press, hold and move one over. Five waffles.',
       cast: '3d', screens: 'new', grade: 1, tal: 't10', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'kobbi', 'rimo'], go: 'waffle' },
     'new-bridge': { title: 'Build the bridge (a test)', look: 'Pull the tape across the gap and read the number. Drag the saw to the same number on the log, then rub it up and down. Try too short and too long as well. Five bridges.',
       cast: '3d', screens: 'new', grade: 2, tal: 't14', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'elko', null], go: 'bridge' },
+    'camp-win': { title: 'The camp right after a win', look: 'The team\'s power comes down at the top and counts up. The newest friend sits on the grass by the fire. Tap it, or the one that fights: its card opens.',
+      cast: '3d', screens: 'new', grade: 1, tal: 't10', friends: ['crabbi', 'elko', 'kobbi', 'rimo'], team: ['mosli', 'crabbi', 'elko'], opened: ['bay', 'forest'], won: 3, go: 'camp' },
+    'waffle-early': { title: 'The waffle, early in class 1', look: 'The same game for a child who works with numbers to 10: small waffles, 4 to 10 squares.',
+      cast: '3d', screens: 'new', grade: 1, tal: 't06', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'kobbi', 'rimo'], go: 'waffle' },
+    'waffle-class-2': { title: 'The waffle in class 2', look: 'The same game for a child in class 2: larger waffles, 16 to 24 squares.',
+      cast: '3d', screens: 'new', grade: 2, tal: 't13', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'kobbi', 'rimo'], go: 'waffle' },
+    'bridge-early': { title: 'The bridge with small numbers', look: 'A child in class 2 whose maths is still at numbers to 10: wide steps, and the tape and the log stop at 10.',
+      cast: '3d', screens: 'new', grade: 2, tal: 't06', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'kobbi', 'rimo'], go: 'bridge' },
+    'bridge-class-3': { title: 'The bridge in class 3', look: 'Longer gaps, 16 to 26. Only every fifth mark has its number, so he counts on from it.',
+      cast: '3d', screens: 'new', grade: 3, tal: 't23', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'kobbi', 'rimo'], go: 'bridge' },
     'new-camp-3d': { title: 'The touchable camp (a test)', look: 'Touch everything. Tap a small one on the bench and it fights. Tap the bench to choose all three, the book, the tent. &day=7 and &day=30 in the address show it later on.', cast: '3d', grade: 1, tal: 't10', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo', 'gnisti', 'boblo', 'kvisti'], team: ['mosli', 'crabbi', 'elko'], sounds: true, go: 'camp3d' },
     bay: { title: 'A battle in the bay', look: 'The bay, the two fighters, and how the task comes forward on your turn.',
       grade: 1, tal: 't10', battle: { wildId: 'crabbi' } },
@@ -51,6 +63,8 @@ window.G = window.G || {};
       grade: 1, tal: 't10', go: 'parent' },
     level: { title: 'The child\'s own level', look: 'The star with the number at camp, after two weeks of play. Tap it to see his stars, class by class.',
       grade: 1, tal: 't06', played: 14, go: 'camp' },
+    stars: { title: 'All his stars', look: 'A child who began in class 0 and moved up fast. Every star he earned is on the page, also from the lowest classes.',
+      grade: 0, tal: 't25', stars: true, go: 'levels' },
     goals: { title: 'What school expects', look: 'The grown-ups\' page: pick a topic and a class, and see what holds and what it takes to pass.',
       grade: 1, tal: 't06', played: 14, go: 'parent', tab: 'goals' },
     levelup: { title: 'Going up a level', look: 'Answer the first task right and win. The card at the end shows his new level.',
@@ -79,6 +93,12 @@ window.G = window.G || {};
       grade: 2, tal: 't14', go: 'chest' },
     chest3: { title: 'The chest, class 3', look: 'The same chest with times instead of plus.',
       grade: 3, tal: 't25', go: 'chest' },
+    'ask-count': { title: 'Your turn to ask, counting', look: 'The first kind for the youngest: pick a card of dots, the opponent says how many. Is it right?',
+      grade: 0, tal: 't03', ask: true, askKind: 5, only: ['tal'], battle: { wildId: 'elko', wildFirst: true, wildKraft: 14 } },
+    'ask-more': { title: 'Your turn to ask, more or fewer', look: 'For the youngest: pick two groups of things, the opponent says which there is most of, or fewest. Is it right?',
+      grade: 0, tal: 't52', ask: true, askKind: 7, only: ['tal'], battle: { wildId: 'elko', wildFirst: true, wildKraft: 14 } },
+    'ask-five': { title: 'Your turn to ask, plus to 5', look: 'The same with small plus sums.',
+      grade: 0, tal: 't04', ask: true, askKind: 4, only: ['tal'], battle: { wildId: 'elko', wildFirst: true, wildKraft: 14 } },
     ask0: { title: 'Your turn to ask, class 0', look: 'You make the sum, the opponent answers. Is it right?',
       grade: 0, tal: 't04', ask: true, only: ['tal'], battle: { wildId: 'elko', wildFirst: true, wildKraft: 14 } },
     ask: { title: 'Your turn to ask', look: 'You make a sum for the opponent from two cards. It answers, and you say if it is right. Catch it in a mistake and its hit is stopped.',
@@ -199,6 +219,14 @@ window.G = window.G || {};
       grade: 1, tal: 't10', go: 'map', guardian: 'won', team: ['mosli', 'crabbi', 'boblo'], friends: ['crabbi', 'boblo'], opened: ['bay'], quietTips: true },
     'guardian-volcano': { title: 'The guardian of the volcano, on the map', look: 'Magrino holds the road to the snow. Tap it for the battle on the mountain.',
       grade: 1, tal: 't10', go: 'map', guardian: 'map', team: ['mosli', 'elko', 'glodi'], friends: ['crabbi', 'boblo', 'elko', 'glodi'], power: { mosli: 22, elko: 14, glodi: 12 }, opened: ['bay', 'forest', 'volcano'], quietTips: true },
+    'camp-home-things': { title: 'Things that stay in the camp', look: 'Six things stand where this child put them. Tap one, drag one. Drag one onto the tent and it goes home. The kite hangs in the tree: drag it down. &day=30 in the address shows a full camp: eight things, and the rest in the chest in the tent.',
+      grade: 1, tal: 't10', go: 'camp', friends: ['kobbi', 'rimo', 'crabbi', 'elko', 'lovi', 'paddo'], team: ['mosli', 'crabbi', 'elko'], opened: ['bay', 'forest', 'volcano'], quietTips: true,
+      things: { post: [806, 486], flowers: [574, 726], mush: [150, 600], drum: [500, 540], boat: [1200, 470], pumpkin: [880, 604] }, hung: ['kite', 'lantern'], hangs: 4, noGift: true },
+    'camp-home-tent': { title: 'The home in the tent', look: 'Tap the tent in the camp. Tap the trophies to see how they were won, the friends who live there, the chest and the book. The arrow goes back to the fire.',
+      grade: 0, tal: 't14', go: 'camp', played: 14, seed: 5, guardian: 'home', team: ['mosli', 'crabbi', 'elko'], opened: ['bay', 'forest', 'volcano', 'snow'], quietTips: true, whole: 'bay',
+      friends: ['crabbi', 'elko', 'lovi', 'kvisti', 'glodi', 'gnisti', 'rimo', 'kobbi', 'lygti'], things: { post: [806, 486], flowers: [560, 700] }, waits: ['gong', 'snowman', 'xylo', 'horse'], rounds: { vippe: 3, guess: 4, navn: 1, maal: 3 }, noGift: true },
+    'camp-home-chest': { title: 'A chest for something done', look: 'This child has just won over Crabbi for the first time. The chest comes after a few seconds: open it, pick one of three, put it down with a finger.',
+      grade: 1, tal: 't10', go: 'camp', friends: ['crabbi'], team: ['mosli', 'crabbi', null], opened: ['bay'], quietTips: true },
     sounds: { title: 'Nature sounds in the camp and on the map', look: 'Listen in the camp, then open the map. They go quiet when the voice speaks, and the music button turns them off too.',
       grade: 1, tal: 't10', go: 'camp', team: ['mosli', 'crabbi', null], friends: ['crabbi', 'elko'], opened: ['bay', 'forest'], sounds: true, quietTips: true },
     feedback: { title: 'The feedback button', look: 'Give a thumb, or write. Then the green tick. The battle waits meanwhile.',
@@ -226,6 +254,12 @@ window.G = window.G || {};
     after = { kraft: G.kraftOf(id, p), team: G.teamKraft(p) };
     G.go('camp', { celebrate: { team: [{ id: id, from: top - 1, to: top, kraftFrom: before.kraft, kraftTo: after.kraft, levelFrom: 4, levelTo: 5 }],
       teamFrom: before.team, teamTo: after.team, evolvedIds: [id], opened: [] } });
+  }
+
+  // the camp right after an ordinary win: his fighter got this much power
+  function won(n) {
+    var p = G.profile, id = p.team[0], from = p.xp[id] | 0, was = { k: G.kraftOf(id, p), t: G.teamKraft(p), l: G.levelFor(id) }; p.xp[id] = from + n;
+    G.go('camp', { celebrate: { team: [{ id: id, from: from, to: from + n, kraftFrom: was.k, kraftTo: G.kraftOf(id, p), levelFrom: was.l, levelTo: G.levelFor(id) }], teamFrom: was.t, teamTo: G.teamKraft(p), evolvedIds: [], opened: [] } });
   }
 
   function meetFor(part) {
@@ -316,13 +350,14 @@ window.G = window.G || {};
     if (part.proves) { tal.q[part.tal] = [1, 1]; tal.d[part.tal] = [today - 1]; tal.ld[part.tal] = today - 1; }
     if (part.hard) tal.q[part.hard] = [1, 0, 0, 1, 0];
     st.cb = [];
-    if (part.slips) tal.pr = ids.slice(0, at);   // he has proved all below his step
+    if (part.slips || part.stars) tal.pr = ids.slice(0, at);   // he has proved all below his step
     if (part.focus) { delete tal.c[part.focus]; delete st.sh.tal[part.focus]; tal.pl = 12; }   // new to him: the opponent shows it first
     if (part.seed) st.rng = part.seed;   // the same days every time the link opens
     p.brain = st; G.createBrain();
     if (part.played) playDays(part.played, part.right, part.min);
     if (part.focus) G.brain.setFocus('tal', part.focus);
     if (part.tree) treeUp(part);
+    if (G.Home) campUp(part);
     if (part.only) part.only.forEach(function (id) { G.brain.setTopic(id, true); });
     if (part.only) G.brain.topicList().forEach(function (t) { if (part.only.indexOf(t.id) < 0) G.brain.setTopic(t.id, false); });
     G.save();
@@ -345,6 +380,19 @@ window.G = window.G || {};
     var p = G.profile, all = G.Tree.proved(), upTo = all.length - (part.tree === 'new' ? 1 : 0);
     p.treeThings = all.slice(0, upTo).map(function (s, i) { return { id: 'skill-' + p.opened[i % p.opened.length] + '-' + s.topic + '-' + s.step, from: 'skill', at: s.day }; });
     if (part.tree === 'hung' && upTo) p.treeThings[upTo - 1].fresh = true;
+  }
+  // The camp that grows (src/camp-home.js): what stands, hangs and waits, and what he has done. &day=30: twelve things stand.
+  function campUp(part) {
+    var p = G.profile, d = G.today(), t = p.treeThings = p.treeThings || [], full = /[?&]day=30(&|$)/.test(location.search) && part.things;
+    var at = Object.assign({}, part.things, full && !part.waits ? { swing: [1236, 560], pond: [474, 778], nest: [742, 776], birdhouse: [716, 470], cairn: [986, 640], snowman: [66, 640] } : null);
+    if (part.hangs) ['bay', 'forest', 'bay', 'forest'].slice(0, part.hangs).forEach(function (r, i) { t.push({ id: 'skill-' + r + '-tal-t0' + (i + 1), from: 'skill', at: d }); });
+    (part.hung || []).forEach(function (id) { t.push({ id: id, from: 'chest', at: d }); });
+    Object.keys(at).forEach(function (k, i) { t.push({ id: 'camp-' + k, from: ['win', 'skill', 'region', 'game'][i % 4], at: d - 9 + i, pos: { x: at[k][0], y: at[k][1] } }); });
+    (part.waits || []).forEach(function (k) { t.push({ id: 'camp-' + k, from: 'win', at: d - 1 }); });
+    if (part.whole) G.wildIds(p).forEach(function (id) { if (G.creatures[id].region === part.whole) p.dex[id] = { stage: 'caught', metDay: d, caughtDay: d, grownDay: null }; });
+    if (part.guardian === 'home') { p.guardian = { met: {}, who: {}, won: { bay: d - 6, forest: d - 2 }, tries: {}, seen: {} }; }
+    if (part.rounds) p.home = { games: Object.assign({}, part.rounds) };
+    if (part.noGift) { p.home = p.home || {}; p.home.day = d; p.home.seen = G.Home.done(p); }
   }
   // Four made-up children on one tablet, for the grown-ups' page.
   var FAMILY = [
@@ -422,14 +470,16 @@ window.G = window.G || {};
     if (part.tour) tour(part.tour);
     if (part.slips) G.slips = 'always';
     if (part.finish) G.finish = 'always';
+    if (part.askKind != null) G.askKind = part.askKind;
     if (part.ask) G.ask = 'always';
     else if (part.battle && !G.everything) G.askOff = true;   // a battle link shows its own thing, not his turn to ask too (?all=1 has everything)
     if (part.battle) {
       var b = Object.assign({}, part.battle);
       b.wildId = wildFor(part);
       G.go('battle', Object.assign({ regionId: G.creatures[b.wildId].region, mode: 'catch' }, b));
-    } else if (part.guardian && G.guardian) G.guardian.open(part.guardian);
+    } else if (part.guardian && part.guardian !== 'home' && G.guardian) G.guardian.open(part.guardian);
     else if (part.meet) G.go('camp', { meet: meetFor(part) });
+    else if (part.won) won(part.won);
     else if (part.beaten) G.go('camp', { celebrate: { canPick: true, team: [], teamTo: G.teamKraft() } });
     else if (part.notes) G.feedback.sample().catch(function (e) { console.error(e); }).then(function () { G.go(part.go, { tab: part.tab }); });
     else G.go(part.go, part.tab ? { tab: part.tab } : undefined);

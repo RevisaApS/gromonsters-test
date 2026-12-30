@@ -1,29 +1,54 @@
-/* Share the waffle, a test (28 December 2026): two friends, one waffle, two plates. A finger drawn along the lines between the
+/* Share the waffle (28 December 2026): two friends, one waffle, two plates. A finger drawn along the lines between the
    squares breaks it; the pieces hop onto the plates. The same on both: they eat. Not the same: the number on each plate says so,
    the one with less looks up, and the child breaks a piece again or moves one over. Nothing is wrong and nothing is counted.
    A finger that starts on a piece: a short pull breaks it, pressing and holding or pulling it off the plate moves it.
    The two friends are from the child's own team when it has two or more on it, else a fixed pair for each round.
-   Class 1: two equal piles, half and double (9 + 9 = 18). Always an even number and always two friends.
-   Only on this Mac and on the test address, with ?try=new-waffle; its files are not in a normal publish. Nothing is saved.
+   From class 1: two equal piles, half and double (9 + 9 = 18). Always an even number and always two friends. How many squares
+   follows the step his maths has come to: up to 10, up to 20, and more from class 2 (SHAPES).
+   One of the small games in the camp that grows; ?try=new-waffle opens it alone. Nothing is saved here.
    The squares, the breaks and the numbers are worked out here; the painted pictures (assets/waffle/) only lend their look. */
 window.G = window.G || {};
 (function () {
   'use strict';
   var G = window.G;
   G.i18n.add({ da: { 'waffle.head': 'Del vaflen, så de får lige meget.' }, en: { 'waffle.head': 'Share the waffle so they get the same.' } });
-  if (!G.testPlace) return;
+
   var DIR = 'assets/waffle/', ROUNDS = 5, S = null, X = 1.5, visit = 0;       // X: the tablet draws 1.5 dots for each of ours
   var TILT = .7, PAD = 16, PLATE = [{ x: 260, y: 705 }, { x: 1018, y: 705 }];  // the table is seen from a little above; the plates are in the picture
   var HOLD = 380, REACH = 225;   // how long a still finger waits before the piece comes loose, and how far from the middle of its plate a pull still breaks
 
-  // one row of text for each row of squares: # is a square, a space is none. w: how wide a square is. The first of each is for the first visit
-  var SHAPES = [
-    [{ w: 104, m: ['####', '####'] }, { w: 92, m: ['######', '######'] }],
-    [{ w: 88, m: ['######', '######', '######'] }, { w: 92, m: ['####', '####', '####'] }],
-    [{ w: 84, m: ['########', '########'] }, { w: 74, m: ['##########'] }],
-    [{ w: 88, m: ['##   ', '#####', '#####'] }, { w: 88, m: ['#####', '#####', '   ##'] }],
-    [{ w: 88, m: ['######', '##  ##', '######'] }, { w: 92, m: ['####', '#  #', '####'] }]
-  ];
+  // one row of text for each row of squares: # is a square, a space is none. w: how wide a square is. The first of each is for the first visit.
+  // One list for each reach of his numbers (G.numbersTo): a whole waffle never has more squares than the numbers he works with
+  var SHAPES = {
+    10: [   // 4 to 10
+      [{ w: 104, m: ['##', '##'] }, { w: 104, m: ['##', '##', '##'] }],
+      [{ w: 104, m: ['####', '####'] }, { w: 92, m: ['######'] }],
+      [{ w: 74, m: ['##########'] }, { w: 84, m: ['########'] }],
+      [{ w: 92, m: ['##  ', '####', '  ##'] }, { w: 92, m: ['#   ', '####', '####', '   #'] }],
+      [{ w: 92, m: ['####', '#  #', '####'] }, { w: 92, m: ['#  #', '####', '#  #'] }]
+    ],
+    20: [   // 8 to 18
+      [{ w: 104, m: ['####', '####'] }, { w: 92, m: ['######', '######'] }],
+      [{ w: 88, m: ['######', '######', '######'] }, { w: 92, m: ['####', '####', '####'] }],
+      [{ w: 84, m: ['########', '########'] }, { w: 74, m: ['##########'] }],
+      [{ w: 88, m: ['##   ', '#####', '#####'] }, { w: 88, m: ['#####', '#####', '   ##'] }],
+      [{ w: 88, m: ['######', '##  ##', '######'] }, { w: 92, m: ['####', '#  #', '####'] }]
+    ],
+    100: [  // 16 to 24
+      [{ w: 88, m: ['######', '######', '######'] }, { w: 84, m: ['########', '########'] }],
+      [{ w: 74, m: ['##########', '##########'] }, { w: 88, m: ['######', '######', '######', '######'] }],
+      [{ w: 84, m: ['########', '########', '########'] }, { w: 74, m: ['##########', '##########'] }],
+      [{ w: 84, m: ['####    ', '########', '########', '    ####'] }, { w: 88, m: ['###   ', '######', '######', '   ###'] }],
+      [{ w: 84, m: ['########', '##    ##', '########'] }, { w: 84, m: ['######', '##  ##', '##  ##', '######'] }]
+    ],
+    1000: [ // 20 to 30
+      [{ w: 84, m: ['########', '########', '########'] }, { w: 74, m: ['##########', '##########'] }],
+      [{ w: 80, m: ['#######   ', '##########', '   #######'] }, { w: 74, m: ['##########', '##########', '##########'] }],
+      [{ w: 74, m: ['##########', '##########', '##########'] }, { w: 84, m: ['########', '########', '########'] }],
+      [{ w: 84, m: ['###  ###', '########', '########', '###  ###'] }, { w: 84, m: ['####    ', '########', '########', '    ####'] }],
+      [{ w: 80, m: ['########', '###  ###', '###  ###', '########'] }, { w: 74, m: ['##########', '###    ###', '##########'] }]
+    ]
+  };
   // who sits at the table, where its feet are in its picture (0 to 1) and how wide the picture is shown: the feet are always behind the table
   var PAIRS = [['kobbi', 'mosli'], ['rimo', 'crabbi'], ['elko', 'lovi'], ['paddo', 'gnisti'], ['boblo', 'kvisti']];
   var FEET = { kobbi: [.86, 480], mosli: [.84, 520], rimo: [.91, 450], crabbi: [.81, 500], elko: [.92, 440], lovi: [.91, 450], paddo: [.92, 430], gnisti: [.81, 500], boblo: [.9, 440], kvisti: [.92, 430] };
@@ -314,7 +339,7 @@ window.G = window.G || {};
   function ask() {
     if (S.done >= ROUNDS) { var b = S.back0; S.box.remove(); S.root.classList.remove('wf-won'); S.over = true; G.playEnd(S.root, S.met, function () { G.go('waffle', { back: b, again: true }); }); return; }
     S.root.classList.remove('wf-won'); S.pieces.slice().forEach(gone); S.mates.forEach(function (m) { m.remove(); });
-    var set = SHAPES[S.done], q = set[visit % set.length]; S.w = q.w; S.h = q.w * TILT; S.t = Math.round(q.w * .13) * 2; S.whole = true; S.shown = 0; S.was = [0, 0]; S.busy = true;
+    var set = S.shapes[S.done], q = set[visit % set.length]; S.w = q.w; S.h = q.w * TILT; S.t = Math.round(q.w * .13) * 2; S.whole = true; S.shown = 0; S.was = [0, 0]; S.busy = true;
     var two = pair(S.done), one = two[S.done % 2]; S.mates = two.map(function (id, i) { return seat(i, id); }); if (S.met.indexOf(one) < 0) S.met.push(one); else if (S.met.indexOf(two[1 - S.done % 2]) < 0) S.met.push(two[1 - S.done % 2]);
     var cells = []; q.m.forEach(function (r, i) { for (var j = 0; j < r.length; j++) if (r[j] === '#') cells.push([i, j]); }); S.total = cells.length;
     var p = piece(cells, {}, -1); to(p, 639 - p.C * S.w / 2, 566 - p.R * S.h / 2, 1);
@@ -322,12 +347,15 @@ window.G = window.G || {};
     later(function () { G.sfx('step'); }, 660); later(function () { S.busy = false; hintIn(S.done ? 9000 : 900); if (!S.done && !S.again) G.say(G.t('waffle.head')); }, 920);
     (S.done < ROUNDS - 1 ? pair(S.done + 1) : []).forEach(function (id) { id = G.formId(G.profile, id); var o = G.creaturePoses(id) || {}; [G.creatureImg(id), o.happy, o.hurt].forEach(function (u) { if (u) { var i = new Image(); i.src = u; } }); });   // the next two are ready
   }
+  // in the play place of the camp that grows (G.campHome), from class 1 (his own class, or the one his maths has come to): halves and two equal piles
+  // (school-levels.md: t49 and t53, the draft plan's "fleksible strategier"). Played to its end the first time it counts for a chest
+  if (G.campHome && G.campHome()) (G.smallGames = G.smallGames || []).push({ id: 'waffle', cls: 'gs-open is-waffle', icon: '<i></i>', label: 'waffle.head', ready: function () { return Math.max(G.mathsAt(), G.profile.grade | 0) >= 1; } });
   G.waffle = { shapes: SHAPES, parts: parts, way: function () { return way(); }, visit: function (n) { visit = n; } };   // for the test script
   G.screens.waffle = {
     enter: function (root, params) {
       if (!G.profile) { G.go('title'); return; }
       var back = (params && params.back) || 'camp', v;
-      S = v = { root: root, back0: back, again: !!(params && params.again), done: 0, met: [], pieces: [], mates: [], timers: [], dash: [], bits: [], busy: true };
+      S = v = { root: root, back0: back, again: !!(params && params.again), shapes: SHAPES[G.numbersTo()], done: 0, met: [], pieces: [], mates: [], timers: [], dash: [], bits: [], busy: true };
       G.music('camp'); el('bg wf-bg', root); S.box = el('wf-box', root); S.back = el('wf-back', S.box); el('wf-table', S.box);
       S.badge = [el('wf-badge is-l', S.box), el('wf-badge is-r', S.box)]; S.sum = el('wf-sum', S.box); S.tip = el('wf-tip', S.box); S.hand = el('wf-hand', S.box, HAND);
       el('wf-head', S.box, G.t('waffle.head')); S.stars = G.playStars(root, ROUNDS); G.homeButton(root, function () { G.go(back); });

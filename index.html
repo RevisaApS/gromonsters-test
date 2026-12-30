@@ -90,12 +90,14 @@
 <link rel="stylesheet" href="css/tree.css">
 <link rel="stylesheet" href="css/guardian.css">
 <script src="src/screens/tree.js"></script>
+<!-- the camp that grows (core.js, G.campHome): before the camp, which reads the things and asks it -->
+<script>if(G.campHome()){document.write('<link rel="stylesheet" href="css/camp-home.css"><script src="src/data/camp-home-art.js"><\/script><script src="src/data/camp-things.js"><\/script><script src="src/camp-home.js"><\/script><script src="src/screens/home.js"><\/script>');}</script>
 <!-- the camp by the fire (core.js, G.fireCamp): before guardian.js, which hangs on to the camp's enter -->
 <script>if(G.fireCamp()||(G.testPlace&&G.trying==='new-camp-3d')){document.write('<link rel="stylesheet" href="css/camp3d.css"><script src="src/data/camp3d-art.js"><\/script><script src="src/data/camp3d-box.js"><\/script><script src="src/screens/camp3d-day.js"><\/script><script src="src/screens/camp3d.js"><\/script>');}</script>
 <script src="src/guardian.js"></script>
 <script src="src/feedback.js"></script>
 <script src="src/ahead.js"></script>
-<script>(function(m){if(G.testPlace&&m){document.write('<link rel="stylesheet" href="css/'+m[1]+'.css"><script src="src/screens/'+m[1]+'.js"><\/script>');}})(/[?&]try=new-(waffle|bridge)(&|$)/.exec(location.search));</script>
+<script>(function(m){(G.campHome()?['waffle','bridge']:G.testPlace&&m?[m[1]]:[]).forEach(function(n){document.write('<link rel="stylesheet" href="css/'+n+'.css"><script src="src/screens/'+n+'.js"><\/script>');});})(/[?&]try=(?:new-)?(waffle|bridge)(-|&|$)/.exec(location.search));</script>
 <script src="src/try.js"></script>
 <script>G.boot();</script>
 </body>

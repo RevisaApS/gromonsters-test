@@ -20,6 +20,8 @@ window.G = window.G || {};
     return '<i class="lv-dot ' + c + (s.here ? ' is-here' : '') + '" data-step="' + s.id + '">' + (c === 'is-new' ? '' : G.icon('star')) + '</i>';
   }
   var MEDAL = '<svg viewBox="0 0 40 44" aria-hidden="true"><path class="rib" d="M9 2h9l4 12h-8zM31 2h-9l-4 12h8z"/><circle cx="20" cy="27" r="14"/><path class="tick" d="M13.5 27.5l4.6 4.6 8.6-9.4"/></svg>';
+  // the classes of a topic he has a star in
+  function starred(t) { return t.classes.filter(function (c) { return skillsOf(c).some(function (s) { return s.proved; }); }).map(function (c) { return c.klass; }); }
   function skillsOf(c) { var a = []; c.goals.forEach(function (g) { a = a.concat(g.skills); }); return a.sort(function (x, y) { return x.at - y.at; }); }
 
   // what a battle changed: the level it began on, the new one, and the classes passed on the way
@@ -53,19 +55,23 @@ window.G = window.G || {};
       root.appendChild(G.el('div', 'dex-shade'));
       var head = G.el('div', 'lv-head', star(pr.level, 'is-big pop-in')); head.setAttribute('aria-label', G.t('lv.mine', { n: pr.level }));
       root.appendChild(head);
-      var rows = pr.topics.filter(function (t) { return t.on && t.classes.length; }), box = G.el('div', 'lv-page');
+      // a subject a grown-up has turned off keeps its row while it holds a star: the number at the top counts it too
+      var rows = pr.topics.filter(function (t) { return t.classes.length && (t.on || starred(t).length); }), box = G.el('div', 'lv-page');
       rows.forEach(function (t, k) {
         var r = G.el('div', 'lv-row panel rise-in pow-' + t.id); r.style.animationDelay = (k * 0.08) + 's'; r.dataset.topic = t.id;
         r.appendChild(G.el('span', 'lv-topic', G.powers[t.id].icon)).setAttribute('aria-label', G.tx(G.powers[t.id].name));
-        // at most four classes a row: from where he started (or a lower one he has a star in) to class 3, or to where he is
-        var hi = Math.max(3, t.klass | 0), lo = Math.max(hi - 3, Math.min.apply(null, t.classes.filter(function (c) { return !c.over; }).map(function (c) { return c.klass; }).concat(hi)));
+        // four classes a row: from where he started (or a lower one he has a star in) to class 3, or to where he is. More only
+        // when he has a star further down: every star he earned is here (Steve, 2026-12-28), a little smaller then
+        var hi = Math.max.apply(null, [3, t.klass | 0].concat(starred(t))), lo = Math.max(hi - 3, Math.min.apply(null, t.classes.filter(function (c) { return !c.over; }).map(function (c) { return c.klass; }).concat(hi)));
+        lo = Math.min.apply(null, [lo].concat(starred(t)));
+        var many = hi - lo > 3; if (many) r.classList.add('is-many');
         for (var g = lo; g <= hi; g++) {
           var c = t.classes.filter(function (x) { return x.klass === g; })[0];
           var cell = G.el('div', 'lv-class' + (c && c.passed ? ' is-passed' : '') + (t.klass === g ? ' is-mine' : '')); cell.dataset.klass = g;
-          cell.style.flexBasis = 106 + 37 * Math.ceil((c ? skillsOf(c).length : 0) / 3) + 'px';   // three lines of stars
+          cell.style.flexBasis = many ? 74 + 28 * Math.ceil((c ? skillsOf(c).length : 0) / 5) + 'px' : 106 + 37 * Math.ceil((c ? skillsOf(c).length : 0) / 3) + 'px';   // five lines of stars, or three
           cell.appendChild(G.el('span', 'lv-knum num', g + '.'));
           if (c) {
-            cell.appendChild(G.el('div', 'lv-dots', skillsOf(c).map(dot).join('')));
+            cell.appendChild(G.el('div', 'lv-dots', skillsOf(c).map(function (s) { return dot(t.on ? s : Object.assign({}, s, { here: false })); }).join('')));
             cell.appendChild(G.el('span', 'lv-medal' + (c.passed ? ' is-won' : ''), MEDAL));
           }
           r.appendChild(cell);

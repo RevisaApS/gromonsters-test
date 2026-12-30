@@ -91,7 +91,15 @@
 .c3 .c3-pad { left: 21px; top: 146px; width: 134px; }
 /* choosing the team */
 .c3-room { position: absolute; inset: 0; z-index: 30; touch-action: none; overflow: hidden; background: #0e1830; }
-.c3 .c3-r-back { left: -80px; top: -8px; width: 1440px; height: 432px; } .c3 .c3-r-ground { left: -338px; top: 360px; width: 1760px; height: 480px; } .c3-r-dusk { position: absolute; inset: 0; background: linear-gradient(rgba(10, 18, 52, .62) 55%, rgba(10, 18, 52, .12) 82%); }
+.c3 .c3-r-back { left: -80px; top: -8px; width: 1440px; height: 432px; } .c3 .c3-r-ground { left: -338px; top: 360px; width: 1760px; height: 480px; } .c3-r-dusk { position: absolute; inset: 0; background: linear-gradient(rgba(10, 18, 52, .56) 40%, rgba(10, 18, 52, .1) 78%); }
+/* the same fire as in the camp, and its light: on the ground, on the trees behind and on the three (c3-glows goes up and down, never a flash) */
+.c3 .c3-r-lit { left: 280px; top: 544px; width: 720px; height: 280px; }
+.c3-r-warm { position: absolute; left: 60px; top: 150px; width: 1160px; height: 900px; background: radial-gradient(closest-side, rgba(255, 158, 62, .42), rgba(255, 132, 48, .2) 46%, rgba(255, 120, 40, 0)); }
+.c3-r-fire { position: absolute; left: 475px; top: 520px; width: 330px; height: 200px; transform: scale(.6); transform-origin: 50% 100%; } .c3 .c3-r-fire .c3-r-pit { left: 0; bottom: 0; width: 330px; }
+.c3-fig { position: absolute; }
+.c3-glows { will-change: opacity; animation: c3-glow 5.2s linear infinite; }
+@keyframes c3-glow { 0%, 100% { opacity: .78; } 9% { opacity: .94; } 17% { opacity: .84; } 28% { opacity: 1; } 39% { opacity: .8; } 48% { opacity: .9; } 57% { opacity: .72; } 69% { opacity: .96; } 81% { opacity: .82; } 91% { opacity: .92; } }
+.still .c3-glows { animation: none; opacity: .88; }
 /* the story book, open */
 .c3-story { position: absolute; inset: 0; z-index: 30; background: rgba(8, 14, 40, .84); touch-action: none; }
 .c3-spread { position: absolute; left: 130px; top: 60px; width: 1020px; height: 685px; }
@@ -124,3 +132,9 @@
 .screens-new .screen-camp.c3 .new-place { top: 112px; right: 22px; }
 .celebrating .c3-gear { pointer-events: none; }
 .still .c3-moon { animation: none; }
+/* the team's power after a win: it comes down from the top, counts up and leaves */
+.c3 .c3-power { left: 50%; right: auto; top: 18px; margin-left: -120px; z-index: 31; pointer-events: none; animation: c3-power .34s var(--out) backwards; transition: transform .24s, opacity .24s; }
+.c3 .c3-power.bump { animation: bump .25s var(--spring); } .c3 .c3-power.is-off { transform: translateY(-120px); opacity: 0; }
+.c3 .c3-power .np-ico { width: 40px; height: 40px; }
+@keyframes c3-power { from { transform: translateY(-130px); } }
+.c3 .gc-chips img { position: static; }   /* the card of one GroMonster lies over the camp: its small signs stand in their chips */

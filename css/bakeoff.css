@@ -1,0 +1,37 @@
+/* The Pixar 3D bake-off, a test (src/screens/bakeoff.js). Only transform and opacity move; no filter and no live blur, so the
+   panels do not cost the frames the pill is there to count. */
+.screen-bakeoff { background: #2c3d35; }
+.screen-bakeoff .music-btn, .fbk-btn[data-on=bakeoff] { display: none; }
+.bk-view, .bk-full { position: absolute; inset: 0; overflow: hidden; }
+.bk-half { position: absolute; top: 0; width: 640px; height: 800px; overflow: hidden; }
+.bk-half.is-l { left: 0; } .bk-half.is-r { left: 640px; }
+.bk-half.is-r::before { content: ''; position: absolute; left: 0; top: 0; width: 4px; height: 100%; background: #fff6dc; box-shadow: 0 0 14px rgba(20, 10, 30, .55); z-index: 4; }
+.bk-art { position: absolute; display: block; max-width: none; pointer-events: none; }
+
+/* a creature: its shadow on the ground, and the box Living draws in */
+.bk-mon { position: absolute; z-index: 2; pointer-events: none; }
+.bk-shade, .bk-box, .bk-shade .cast-feet { position: absolute; inset: 0; }
+.bk-shade .cast-feet { background-repeat: no-repeat; }
+.bk-box { pointer-events: auto; } .bk-box.is-flip { transform: scaleX(-1); }
+.bk-still { position: absolute; left: 10%; top: 12%; width: 78%; }
+.bk-soft { position: absolute; background: radial-gradient(50% 50% at 50% 50%, rgba(22, 12, 30, .72), rgba(22, 12, 30, .5) 42%, rgba(22, 12, 30, .16) 74%, rgba(22, 12, 30, 0)); }
+.bk-shade.is-float .bk-soft { background: radial-gradient(50% 50% at 50% 50%, rgba(12, 30, 58, .6), rgba(12, 30, 58, .38) 45%, rgba(12, 30, 58, .12) 76%, rgba(12, 34, 62, 0)); }
+
+/* the panels over it */
+.bk-tabs { position: absolute; left: 16px; top: 14px; z-index: 6; }
+.bk-seg { display: flex; gap: 4px; padding: 4px; border-radius: 20px; background: rgba(14, 22, 50, .84); box-shadow: 0 0 0 2px rgba(255, 255, 255, .2), 0 6px 14px rgba(0, 0, 0, .28); }
+.bk-seg button { min-height: 50px; min-width: 56px; padding: 0 15px; border: 0; border-radius: 16px; background: transparent; color: #dfe7ff; font: 600 19px/1 var(--display); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.bk-seg button.on { background: #fff6dc; color: #2a1d10; }
+.bk-seg button:active { transform: scale(.96); }
+.bk-head { position: absolute; left: 0; right: 0; top: 86px; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.bk-view > .bk-head { right: auto; left: 16px; } .bk-view > .bk-head.is-r { left: auto; right: 16px; }
+.bk-name { padding: 0 18px; height: 50px; line-height: 48px; border-radius: 18px; background: rgba(14, 22, 50, .84); color: #fff; font: 700 23px/48px var(--display); white-space: nowrap; }
+.bk-name.is-new { background: var(--gold); color: #3a2300; }
+.bk-hud { position: absolute; right: 16px; top: 14px; z-index: 6; height: 58px; padding: 0 18px; display: flex; align-items: center; gap: 7px; border-radius: 20px; background: rgba(14, 22, 50, .84); color: #fff; font-size: 20px; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .2), 0 6px 14px rgba(0, 0, 0, .28); }
+.bk-hud b { font-size: 34px; min-width: 42px; text-align: right; } .bk-hud i { font: 600 16px/1 var(--display); color: var(--paper-dim); } .bk-hud i + i, .bk-hud span + i { margin-left: 8px; }
+.bk-hud span { min-width: 26px; } .bk-kb { margin-left: 8px; padding-left: 14px; border-left: 2px solid rgba(255, 255, 255, .22); }
+.bk-hud[data-grade=good] b { color: var(--good); } .bk-hud[data-grade=fair] b { color: #ffb93d; } .bk-hud[data-grade=poor] b { color: #ff7a6b; }
+.bk-bar { position: absolute; left: 0; right: 0; bottom: 22px; z-index: 6; display: flex; justify-content: center; gap: 18px; pointer-events: none; }
+.bk-bar .btn { min-width: 150px; pointer-events: auto; touch-action: manipulation; }
+.bk-auto { margin-left: 22px; } .bk-auto.on { background: linear-gradient(180deg, #8cf5a2 0%, #3fd16a 55%, #22a94b 100%); color: #06350f; text-shadow: none; }
